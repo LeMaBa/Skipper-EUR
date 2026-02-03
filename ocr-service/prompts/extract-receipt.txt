@@ -6,9 +6,7 @@ Extrahiere:
 - amount: Gesamtbetrag als Zahl (z.B. 29.99)
 - vendor: Name des Geschäfts/Firma
 - description: Kurze Beschreibung des Kaufs
-- category: Eine der folgenden Kategorien:
-  Fortbildung, Reisekosten, Unterkunft, Arbeitsmittel,
-  Versicherung, Kleidung (anteilig), Sonstige
+- category: Passende Kategorie für die Ausgabe (z.B. Fortbildung, Reisekosten, Unterkunft, Arbeitsmittel, Versicherung, Büromaterial, Sonstige)
 
 Antworte NUR mit validem JSON:
 {"date":"...","amount":...,"vendor":"...","description":"...","category":"..."}

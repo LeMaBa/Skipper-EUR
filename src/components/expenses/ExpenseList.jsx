@@ -4,7 +4,6 @@ import { formatDate } from '../../utils/formatDate'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { useApp } from '../../context/AppContext'
 import { storageService } from '../../services/storageService'
-import { CATEGORIES } from '../../utils/constants'
 import Modal from '../shared/Modal'
 import ConfirmDialog from '../shared/ConfirmDialog'
 import EmptyState from '../shared/EmptyState'
@@ -14,7 +13,7 @@ import ExpenseForm from './ExpenseForm'
 import CategoryBadge from './CategoryBadge'
 
 const ExpenseList = () => {
-  const { expenses, deleteExpense, loading } = useApp()
+  const { expenses, categories, deleteExpense, loading } = useApp()
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
@@ -132,9 +131,9 @@ const ExpenseList = () => {
             className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent appearance-none"
           >
             <option value="">Alle Kategorien</option>
-            {Object.values(CATEGORIES).map((category) => (
-              <option key={category} value={category}>
-                {category}
+            {categories.map((category) => (
+              <option key={category.id} value={category.name}>
+                {category.name}
               </option>
             ))}
           </select>

@@ -1,20 +1,19 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { useApp } from '../../context/AppContext';
-import { CATEGORIES, CATEGORY_COLORS } from '../../utils/constants';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 const CategoryPieChart = () => {
-  const { expenses } = useApp();
+  const { expenses, categories } = useApp();
 
   // Berechne Daten für das Pie Chart
-  const data = Object.values(CATEGORIES).map(category => {
+  const data = categories.map(cat => {
     const sum = expenses
-      .filter(expense => expense.category === category)
+      .filter(expense => expense.category === cat.name)
       .reduce((total, expense) => total + (parseFloat(expense.amount) || 0), 0);
     return {
-      name: category,
+      name: cat.name,
       value: sum,
-      color: CATEGORY_COLORS[category]
+      color: cat.color
     };
   }).filter(item => item.value > 0);
 

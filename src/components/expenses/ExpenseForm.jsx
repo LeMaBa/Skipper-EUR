@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
+import { Plus } from 'lucide-react'
 import { formatDateForInput } from '../../utils/formatDate'
 import { generateReceiptNo } from '../../utils/generateReceiptNo'
-import { CATEGORIES } from '../../utils/constants'
 import CurrencyInput from '../shared/CurrencyInput'
 import FileUpload from '../shared/FileUpload'
 import { useApp } from '../../context/AppContext'
@@ -9,8 +9,14 @@ import { useAuth } from '../../context/AuthContext'
 import { storageService } from '../../services/storageService'
 import { ocrService } from '../../services/ocrService'
 
+// Standard-Farben für neue Kategorien
+const DEFAULT_COLORS = [
+  '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6',
+  '#EF4444', '#EC4899', '#06B6D4', '#84CC16'
+]
+
 const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
-  const { expenses, addExpense, updateExpense } = useApp()
+  const { expenses, categories, addExpense, updateExpense, addCategory } = useApp()
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
@@ -25,6 +31,8 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
   const [uploadedFile, setUploadedFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [isScanning, setIsScanning] = useState(false)
+  const [showNewCategory, setShowNewCategory] = useState(false)
+  const [newCategoryName, setNewCategoryName] = useState('')
 
   useEffect(() => {
     if (initialData) {
@@ -164,12 +172,16 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
     try {
       const result = await ocrService.extractFromImage(file)
       if (result.success && result.data) {
+        // Prüfen ob die erkannte Kategorie existiert
+        const recognizedCategory = result.data.category
+        const categoryExists = categories.some(c => c.name === recognizedCategory)
+
         setFormData(prev => ({
           ...prev,
           date: result.data.date || prev.date,
           description: result.data.vendor || result.data.description || prev.description,
           amount: result.data.amount || prev.amount,
-          category: result.data.category || prev.category
+          category: categoryExists ? recognizedCategory : prev.category
         }))
       } else {
         alert('OCR-Erkennung fehlgeschlagen: ' + (result.error || 'Unbekannter Fehler'))
@@ -179,6 +191,40 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
       alert('Fehler bei der Beleg-Erkennung: ' + error.message)
     } finally {
       setIsScanning(false)
+    }
+  }
+
+  const handleCategoryChange = (e) => {
+    const value = e.target.value
+    if (value === '__new__') {
+      setShowNewCategory(true)
+    } else {
+      setFormData({ ...formData, category: value })
+    }
+  }
+
+  const handleCreateCategory = async () => {
+    if (!newCategoryName.trim()) return
+
+    try {
+      // Zufällige Farbe aus den Standard-Farben wählen
+      const usedColors = categories.map(c => c.color)
+      const availableColors = DEFAULT_COLORS.filter(c => !usedColors.includes(c))
+      const color = availableColors.length > 0
+        ? availableColors[0]
+        : DEFAULT_COLORS[Math.floor(Math.random() * DEFAULT_COLORS.length)]
+
+      const newCategory = await addCategory({
+        name: newCategoryName.trim(),
+        color
+      })
+
+      setFormData({ ...formData, category: newCategory.name })
+      setNewCategoryName('')
+      setShowNewCategory(false)
+    } catch (error) {
+      console.error('Error creating category:', error)
+      alert('Fehler beim Erstellen der Kategorie: ' + error.message)
     }
   }
 
@@ -221,19 +267,60 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Kategorie <span className="text-danger">*</span>
         </label>
-        <select
-          value={formData.category}
-          onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-          disabled={loading}
-          className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent disabled:opacity-50"
-        >
-          <option value="">Kategorie wählen...</option>
-          {Object.values(CATEGORIES).map((category) => (
-            <option key={category} value={category}>
-              {category}
-            </option>
-          ))}
-        </select>
+        {showNewCategory ? (
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              placeholder="Neue Kategorie..."
+              autoFocus
+              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent placeholder-gray-400 dark:placeholder-gray-500"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  handleCreateCategory()
+                } else if (e.key === 'Escape') {
+                  setShowNewCategory(false)
+                  setNewCategoryName('')
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={handleCreateCategory}
+              disabled={!newCategoryName.trim()}
+              className="px-3 py-2 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
+            >
+              <Plus size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowNewCategory(false)
+                setNewCategoryName('')
+              }}
+              className="px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            >
+              Abbrechen
+            </button>
+          </div>
+        ) : (
+          <select
+            value={formData.category}
+            onChange={handleCategoryChange}
+            disabled={loading}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent disabled:opacity-50"
+          >
+            <option value="">Kategorie wählen...</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.name}>
+                {category.name}
+              </option>
+            ))}
+            <option value="__new__">+ Neue Kategorie...</option>
+          </select>
+        )}
         {errors.category && <p className="text-sm text-danger mt-1">{errors.category}</p>}
       </div>
 

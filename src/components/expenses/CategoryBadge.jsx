@@ -1,7 +1,9 @@
-import { CATEGORY_COLORS } from '../../utils/constants';
+import { useApp } from '../../context/AppContext';
 
 const CategoryBadge = ({ category, size = 'md' }) => {
-  const color = CATEGORY_COLORS[category] || '#6B7280';
+  const { categories } = useApp();
+  const categoryData = categories.find(c => c.name === category);
+  const color = categoryData?.color || '#6B7280';
 
   const sizeClasses = {
     sm: 'text-xs px-2 py-1',

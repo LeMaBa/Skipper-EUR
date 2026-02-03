@@ -4,6 +4,7 @@ import { incomeService } from '../services/incomeService';
 import { expenseService } from '../services/expenseService';
 import { settingsService } from '../services/settingsService';
 import { statsService } from '../services/statsService';
+import { categoryService } from '../services/categoryService';
 import SetupDialog from '../components/setup/SetupDialog';
 
 const AppContext = createContext();
@@ -26,6 +27,7 @@ export const AppProvider = ({ children }) => {
     tax_number: '',
     small_business_limit: 100000
   });
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showSetup, setShowSetup] = useState(false);
@@ -77,14 +79,16 @@ export const AppProvider = ({ children }) => {
       }
 
       // Mit dem Jahr aus den Settings die Daten laden
-      const [incomeData, expensesData] = await Promise.all([
+      const [incomeData, expensesData, categoriesData] = await Promise.all([
         incomeService.getAll(settingsData.year).catch(() => []),
-        expenseService.getAll(settingsData.year).catch(() => [])
+        expenseService.getAll(settingsData.year).catch(() => []),
+        categoryService.getAll().catch(() => [])
       ]);
 
       setSettings(settingsData);
       setIncome(incomeData);
       setExpenses(expensesData);
+      setCategories(categoriesData);
     } catch (err) {
       console.error('Error loading data:', err);
       setError(err.message);
@@ -182,6 +186,39 @@ export const AppProvider = ({ children }) => {
     }
   };
 
+  // Category CRUD
+  const addCategory = async (categoryData) => {
+    try {
+      const newCategory = await categoryService.create(categoryData);
+      setCategories(prev => [...prev, newCategory].sort((a, b) => a.sort_order - b.sort_order));
+      return newCategory;
+    } catch (err) {
+      console.error('Error adding category:', err);
+      throw err;
+    }
+  };
+
+  const updateCategory = async (id, categoryData) => {
+    try {
+      const updated = await categoryService.update(id, categoryData);
+      setCategories(prev => prev.map(item => item.id === id ? updated : item));
+      return updated;
+    } catch (err) {
+      console.error('Error updating category:', err);
+      throw err;
+    }
+  };
+
+  const deleteCategory = async (id) => {
+    try {
+      await categoryService.delete(id);
+      setCategories(prev => prev.filter(item => item.id !== id));
+    } catch (err) {
+      console.error('Error deleting category:', err);
+      throw err;
+    }
+  };
+
   // Settings
   const updateSettings = async (settingsData) => {
     try {
@@ -250,6 +287,7 @@ export const AppProvider = ({ children }) => {
   const value = {
     income,
     expenses,
+    categories,
     settings,
     loading,
     error,
@@ -260,6 +298,9 @@ export const AppProvider = ({ children }) => {
     addExpense,
     updateExpense,
     deleteExpense,
+    addCategory,
+    updateCategory,
+    deleteCategory,
     updateSettings,
     getStats,
     getTotalIncome,

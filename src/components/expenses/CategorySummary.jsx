@@ -1,13 +1,15 @@
-import { CATEGORIES, CATEGORY_COLORS } from '../../utils/constants';
+import { useApp } from '../../context/AppContext';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 const CategorySummary = ({ expenses }) => {
-  // Berechne Summen pro Kategorie
-  const categorySums = Object.values(CATEGORIES).map(category => {
+  const { categories } = useApp();
+
+  // Berechne Summen pro Kategorie (nur Kategorien mit Ausgaben anzeigen)
+  const categorySums = categories.map(cat => {
     const sum = expenses
-      .filter(expense => expense.category === category)
+      .filter(expense => expense.category === cat.name)
       .reduce((total, expense) => total + (parseFloat(expense.amount) || 0), 0);
-    return { category, sum };
+    return { category: cat.name, color: cat.color, sum };
   }).filter(item => item.sum > 0);
 
   const totalExpenses = expenses.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
@@ -18,9 +20,8 @@ const CategorySummary = ({ expenses }) => {
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Ausgaben nach Kategorie</h3>
       <div className="space-y-3">
-        {categorySums.map(({ category, sum }) => {
+        {categorySums.map(({ category, color, sum }) => {
           const percentage = totalExpenses > 0 ? (sum / totalExpenses) * 100 : 0;
-          const color = CATEGORY_COLORS[category];
 
           return (
             <div key={category}>
