@@ -1,0 +1,28 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AppProvider } from './context/AppContext';
+import Layout from './components/layout/Layout';
+import DashboardPage from './pages/DashboardPage';
+import IncomePage from './pages/IncomePage';
+import ExpensesPage from './pages/ExpensesPage';
+import SettingsPage from './pages/SettingsPage';
+import ExportPage from './pages/ExportPage';
+
+function App() {
+  return (
+    <AppProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="income" element={<IncomePage />} />
+            <Route path="expenses" element={<ExpensesPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="export" element={<ExportPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AppProvider>
+  );
+}
+
+export default App;
