@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Service Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #22c55e;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+    .stat-card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: bold;
+      color: #3b82f6;
+    }
+    .stat-value.success { color: #22c55e; }
+    .stat-value.error { color: #ef4444; }
+    .stat-value.warning { color: #f59e0b; }
+    .stat-label {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 5px;
+      text-transform: uppercase;
+    }
+    .section-title {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #94a3b8;
+    }
+    .jobs-table {
+      width: 100%;
+      background: #1e293b;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .jobs-table th, .jobs-table td {
+      padding: 12px 15px;
+      text-align: left;
+    }
+    .jobs-table th {
+      background: #334155;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .jobs-table tr:not(:last-child) td {
+      border-bottom: 1px solid #334155;
+    }
+    .jobs-table tr:hover td {
+      background: #334155;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge.running {
+      background: #3b82f6;
+      color: white;
+    }
+    .badge.completed {
+      background: #22c55e;
+      color: white;
+    }
+    .badge.failed {
+      background: #ef4444;
+      color: white;
+    }
+    .time {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .error-msg {
+      font-size: 12px;
+      color: #ef4444;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .path {
+      font-size: 12px;
+      color: #22c55e;
+      max-width: 250px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .refresh-btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    .refresh-btn:hover {
+      background: #2563eb;
+    }
+    .auto-refresh {
+      font-size: 12px;
+      color: #64748b;
+      margin-left: 10px;
+    }
+    .empty {
+      text-align: center;
+      padding: 40px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>
+      <span class="status-dot"></span>
+      PDF Service Dashboard
+    </h1>
+
+    <div class="stats" id="stats">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">-</div>
+        <div class="stat-label">Gesamt</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value warning" id="stat-running">-</div>
+        <div class="stat-label">Laufend</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value success" id="stat-completed">-</div>
+        <div class="stat-label">Erfolgreich</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value error" id="stat-failed">-</div>
+        <div class="stat-label">Fehlgeschlagen</div>
+      </div>
+    </div>
+
+    <button class="refresh-btn" onclick="loadData()">
+      Aktualisieren
+    </button>
+    <span class="auto-refresh">Auto-Refresh alle 5 Sekunden</span>
+
+    <h2 class="section-title">Letzte Archive-Jobs</h2>
+
+    <table class="jobs-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Rechnung</th>
+          <th>Gestartet</th>
+          <th>Dauer</th>
+          <th>Ergebnis</th>
+        </tr>
+      </thead>
+      <tbody id="jobs-body">
+        <tr>
+          <td colspan="5" class="empty">Lade...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadData() {
+      try {
+        const res = await fetch('/api/pdf/jobs');
+        const data = await res.json();
+
+        // Stats aktualisieren
+        document.getElementById('stat-total').textContent = data.stats.total;
+        document.getElementById('stat-running').textContent = data.stats.running;
+        document.getElementById('stat-completed').textContent = data.stats.completed;
+        document.getElementById('stat-failed').textContent = data.stats.failed;
+
+        // Jobs-Tabelle aktualisieren
+        const tbody = document.getElementById('jobs-body');
+
+        if (data.jobs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="empty">Keine Jobs vorhanden</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.jobs.map(job => {
+          const started = new Date(job.startedAt);
+          const completed = job.completedAt ? new Date(job.completedAt) : null;
+          const duration = completed
+            ? ((completed - started) / 1000).toFixed(1) + 's'
+            : 'läuft...';
+
+          let result = '-';
+          if (job.status === 'completed') {
+            result = `<span class="path" title="${job.pdfPath}">${job.pdfPath}</span>`;
+          } else if (job.status === 'failed') {
+            result = `<span class="error-msg" title="${job.error}">${job.error}</span>`;
+          }
+
+          return `
+            <tr>
+              <td><span class="badge ${job.status}">${job.status}</span></td>
+              <td>${job.invoiceNumber}</td>
+              <td class="time">${started.toLocaleString('de-DE')}</td>
+              <td>${duration}</td>
+              <td>${result}</td>
+            </tr>
+          `;
+        }).join('');
+
+      } catch (error) {
+        console.error('Failed to load data:', error);
+      }
+    }
+
+    // Initial laden
+    loadData();
+
+    // Auto-Refresh
+    setInterval(loadData, 5000);
+  </script>
+</body>
+</html>

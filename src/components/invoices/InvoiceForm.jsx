@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Save, X, Plus, Trash2 } from 'lucide-react'
 import { customerService } from '../../services/customerService'
+import { templateService } from '../../services/templateService'
 import { formatCurrency } from '../../utils/formatCurrency'
 
 const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
   const [customers, setCustomers] = useState([])
+  const [templates, setTemplates] = useState([])
   const [formData, setFormData] = useState({
     customer_id: '',
     invoice_date: new Date().toISOString().split('T')[0],
@@ -13,7 +15,8 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
     tax_rate: 0,
     greeting: '',
     notes: '',
-    terms: 'Zahlbar innerhalb von 14 Tagen ohne Abzug.'
+    terms: 'Zahlbar innerhalb von 14 Tagen ohne Abzug.',
+    template_id: ''
   })
   const [items, setItems] = useState([
     { description: '', quantity: 1, unit_price: 0 }
@@ -23,6 +26,7 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
 
   useEffect(() => {
     loadCustomers()
+    loadTemplates()
   }, [])
 
   useEffect(() => {
@@ -35,7 +39,8 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
         tax_rate: initialData.tax_rate || 0,
         greeting: initialData.greeting || '',
         notes: initialData.notes || '',
-        terms: initialData.terms || 'Zahlbar innerhalb von 14 Tagen ohne Abzug.'
+        terms: initialData.terms || 'Zahlbar innerhalb von 14 Tagen ohne Abzug.',
+        template_id: initialData.template_id || ''
       })
       if (initialData.items && initialData.items.length > 0) {
         setItems(initialData.items.map(item => ({
@@ -53,6 +58,22 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
       setCustomers(data)
     } catch (error) {
       console.error('Error loading customers:', error)
+    }
+  }
+
+  const loadTemplates = async () => {
+    try {
+      const data = await templateService.getAll()
+      setTemplates(data)
+      // Wenn kein Template ausgewählt und ein Default existiert, dieses setzen
+      if (!formData.template_id) {
+        const defaultTemplate = data.find(t => t.is_default)
+        if (defaultTemplate) {
+          setFormData(prev => ({ ...prev, template_id: defaultTemplate.id }))
+        }
+      }
+    } catch (error) {
+      console.error('Error loading templates:', error)
     }
   }
 
@@ -117,6 +138,7 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
     try {
       const invoiceData = {
         ...formData,
+        template_id: formData.template_id || null,
         subtotal: calculateSubtotal(),
         tax_amount: calculateTax(),
         total_amount: calculateTotal()
@@ -215,6 +237,27 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
               0% für Kleinunternehmer, 19% regulär
             </p>
           </div>
+
+          {/* Template */}
+          {templates.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                PDF-Template
+              </label>
+              <select
+                value={formData.template_id}
+                onChange={(e) => setFormData({ ...formData, template_id: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              >
+                <option value="">Standard-Template</option>
+                {templates.map(template => (
+                  <option key={template.id} value={template.id}>
+                    {template.name} {template.is_default && '(Standard)'}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       </div>
 

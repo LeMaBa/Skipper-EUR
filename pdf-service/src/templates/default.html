@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rechnung {{invoice.invoice_number}}</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    @page {
+      size: A4;
+      margin: 15mm 15mm 25mm 15mm;
+    }
+
+    body {
+      font-family: {{styles.fontFamily}};
+      font-size: {{styles.fontSize}};
+      color: {{styles.textColor}};
+      line-height: 1.5;
+      background: white;
+    }
+
+    .invoice-container {
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 0;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid {{styles.primaryColor}};
+    }
+
+    .sender-info {
+      flex: 1;
+    }
+
+    .sender-name {
+      font-size: 14px;
+      font-weight: bold;
+      color: {{styles.textColor}};
+      margin-bottom: 5px;
+    }
+
+    .sender-address {
+      font-size: 9px;
+      color: {{styles.secondaryColor}};
+      line-height: 1.6;
+    }
+
+    .invoice-meta {
+      text-align: right;
+    }
+
+    .invoice-title {
+      font-size: 24px;
+      font-weight: bold;
+      color: {{styles.secondaryColor}};
+      margin-bottom: 15px;
+      letter-spacing: 2px;
+    }
+
+    .invoice-details {
+      font-size: 9px;
+    }
+
+    .invoice-details table {
+      border-collapse: collapse;
+    }
+
+    .invoice-details td {
+      padding: 3px 0;
+    }
+
+    .invoice-details td:first-child {
+      font-weight: bold;
+      padding-right: 15px;
+    }
+
+    .invoice-details td:last-child {
+      text-align: right;
+    }
+
+    /* Logo */
+    .logo-container {
+      margin-bottom: 10px;
+    }
+
+    .logo-container.left {
+      text-align: left;
+    }
+
+    .logo-container.center {
+      text-align: center;
+    }
+
+    .logo-container.right {
+      text-align: right;
+    }
+
+    .logo {
+      max-width: {{styles.logoMaxWidth}};
+      max-height: {{styles.logoMaxHeight}};
+      object-fit: contain;
+    }
+
+    /* Customer */
+    .customer-section {
+      margin-bottom: 40px;
+    }
+
+    .customer-label {
+      font-size: 9px;
+      color: {{styles.secondaryColor}};
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .customer-number {
+      font-size: 8px;
+      color: #999;
+    }
+
+    .customer-address {
+      font-weight: bold;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    /* Greeting */
+    .greeting {
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    /* Items Table */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+
+    .items-table th {
+      background: #f3f4f6;
+      padding: 10px 8px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: bold;
+      color: #333;
+      border-top: 1px solid #333;
+      border-bottom: 1px solid #333;
+    }
+
+    .items-table th.right {
+      text-align: right;
+    }
+
+    .items-table td {
+      padding: 10px 8px;
+      font-size: 10px;
+      border-bottom: 0.5px solid #ddd;
+    }
+
+    .items-table td.right {
+      text-align: right;
+    }
+
+    .items-table tr:last-child td {
+      border-bottom: 1px solid #333;
+    }
+
+    {{#if styles.alternateRowBackground}}
+    .items-table tr.even td {
+      background: #fafafa;
+    }
+    {{/if}}
+
+    /* Totals */
+    .totals-section {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 30px;
+    }
+
+    .totals-table {
+      width: 200px;
+    }
+
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 10px;
+    }
+
+    .small-business-note {
+      font-size: 8px;
+      color: {{styles.secondaryColor}};
+      margin: 10px 0;
+    }
+
+    .totals-divider {
+      border-top: 2px solid #333;
+      margin: 10px 0;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    /* Terms & Notes */
+    .terms-section,
+    .notes-section {
+      margin: 30px 0 20px 0;
+    }
+
+    .section-title {
+      font-weight: bold;
+      font-size: 10px;
+      margin-bottom: 5px;
+    }
+
+    .section-content {
+      font-size: 10px;
+      color: {{styles.secondaryColor}};
+    }
+
+    .notes-content {
+      font-style: italic;
+      font-size: 9px;
+      color: {{styles.secondaryColor}};
+    }
+
+    /* Closing */
+    .closing {
+      margin-top: 30px;
+    }
+
+    .closing p {
+      margin-bottom: 5px;
+    }
+
+    .closing .signature {
+      font-weight: bold;
+    }
+
+    /* Hash */
+    .invoice-hash {
+      margin-top: 30px;
+      font-size: 7px;
+      color: #999;
+    }
+
+    .invoice-hash .label {
+      font-weight: bold;
+      color: {{styles.secondaryColor}};
+      font-size: 8px;
+    }
+
+    .invoice-hash .note {
+      font-style: italic;
+      margin-top: 5px;
+    }
+
+    /* Footer */
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 15px 15mm;
+      border-top: 1px solid #ddd;
+      font-size: 7px;
+      color: {{styles.secondaryColor}};
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .footer-column {
+      flex: 1;
+      padding: 0 10px;
+    }
+
+    .footer-column:first-child {
+      padding-left: 0;
+    }
+
+    .footer-column:last-child {
+      padding-right: 0;
+    }
+
+    .footer-title {
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 3px;
+    }
+
+    .footer-content {
+      white-space: pre-line;
+      line-height: 1.4;
+    }
+
+    .page-number {
+      text-align: right;
+      color: #999;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="invoice-container">
+    <!-- Header -->
+    <div class="header">
+      <div class="sender-info">
+        {{#if logoUrl}}
+        <div class="logo-container {{styles.logoPosition}}">
+          <img src="{{logoUrl}}" alt="Logo" class="logo">
+        </div>
+        {{/if}}
+        <div class="sender-name">{{settings.name}}</div>
+        <div class="sender-address">
+          {{settings.address}}
+          {{#if settings.city}}
+          <br>{{settings.postal_code}} {{settings.city}}
+          {{/if}}
+          {{#if settings.country}}
+          {{#ifNotEquals settings.country "Deutschland"}}
+          <br>{{settings.country}}
+          {{/ifNotEquals}}
+          {{/if}}
+        </div>
+      </div>
+      <div class="invoice-meta">
+        <div class="invoice-title">RECHNUNG</div>
+        <div class="invoice-details">
+          <table>
+            <tr>
+              <td>Rechnungs-Nr.:</td>
+              <td>{{invoice.invoice_number}}</td>
+            </tr>
+            <tr>
+              <td>Datum:</td>
+              <td>{{formatDate invoice.invoice_date}}</td>
+            </tr>
+            <tr>
+              <td>Fällig am:</td>
+              <td>{{formatDate invoice.due_date}}</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer -->
+    <div class="customer-section">
+      <div class="customer-label">
+        <span>Rechnung an:</span>
+        {{#if customer.customer_number}}
+        <span class="customer-number">{{customer.customer_number}}</span>
+        {{/if}}
+      </div>
+      <div class="customer-address">
+        {{customer.name}}
+        {{#if customer.company}}
+        <br>{{customer.company}}
+        {{/if}}
+        {{#if customer.address}}
+        <br>{{customer.address}}
+        {{/if}}
+        {{#if customer.city}}
+        <br>{{customer.postal_code}} {{customer.city}}
+        {{/if}}
+      </div>
+    </div>
+
+    <!-- Greeting -->
+    <div class="greeting">
+      {{#if hasGreeting}}
+      {{{invoice.greeting}}}
+      {{else}}
+      <p>Sehr geehrte Damen und Herren,</p>
+      <p style="margin-top: 10px;">für die erbrachten Leistungen stellen wir Ihnen folgende Positionen in Rechnung:</p>
+      {{/if}}
+    </div>
+
+    <!-- Items Table -->
+    {{#if hasItems}}
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th>Beschreibung</th>
+          <th class="right">Menge</th>
+          <th class="right">Einzelpreis</th>
+          <th class="right">Gesamt</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each invoice.items}}
+        <tr class="{{#if isEven}}even{{/if}}">
+          <td>{{description}}</td>
+          <td class="right">{{formatNumber quantity}}</td>
+          <td class="right">{{formatCurrency unit_price}}</td>
+          <td class="right">{{formatCurrency total}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <!-- Totals -->
+    <div class="totals-section">
+      <div class="totals-table">
+        <div class="totals-row">
+          <span>Zwischensumme:</span>
+          <span>{{formatCurrency invoice.subtotal}}</span>
+        </div>
+        {{#if hasTax}}
+        <div class="totals-row">
+          <span>zzgl. MwSt. ({{invoice.tax_rate}}%):</span>
+          <span>{{formatCurrency invoice.tax_amount}}</span>
+        </div>
+        {{/if}}
+        {{#if isSmallBusiness}}
+        <div class="small-business-note">
+          Gemäß §19 UStG wird keine Umsatzsteuer berechnet.
+        </div>
+        {{/if}}
+        <div class="totals-divider"></div>
+        <div class="total-row">
+          <span>Gesamtbetrag:</span>
+          <span>{{formatCurrency invoice.total_amount}}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terms -->
+    {{#if hasTerms}}
+    <div class="terms-section">
+      <div class="section-title">Zahlungsbedingungen:</div>
+      <div class="section-content">{{invoice.terms}}</div>
+    </div>
+    {{/if}}
+
+    <!-- Notes -->
+    {{#if hasNotes}}
+    <div class="notes-section">
+      <div class="section-title" style="color: #666;">Hinweise:</div>
+      <div class="notes-content">{{invoice.notes}}</div>
+    </div>
+    {{/if}}
+
+    <!-- Closing -->
+    <div class="closing">
+      <p>Vielen Dank für Ihr Vertrauen!</p>
+      <p style="margin-top: 15px;">Mit freundlichen Grüßen</p>
+      <p class="signature">{{settings.name}}</p>
+    </div>
+
+    <!-- Invoice Hash -->
+    {{#if hasInvoiceHash}}
+    <div class="invoice-hash">
+      <span class="label">Prüfcode: </span>
+      <span>{{invoice.invoice_hash}}</span>
+      <div class="note">Diese Rechnung wurde kryptographisch gesichert und ist nach Versendung unveränderbar.</div>
+    </div>
+    {{/if}}
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="footer-column">
+      <div class="footer-title">KONTAKT</div>
+      <div class="footer-content">{{addressLines}}</div>
+    </div>
+    {{#if hasContactDetails}}
+    <div class="footer-column">
+      <div class="footer-content" style="margin-top: 13px;">{{contactLines}}</div>
+    </div>
+    {{/if}}
+    {{#if hasBankDetails}}
+    <div class="footer-column">
+      <div class="footer-title">BANKVERBINDUNG</div>
+      <div class="footer-content">{{bankLines}}</div>
+      {{#if styles.showPageNumbers}}
+      <div class="page-number">Seite 1 von 1</div>
+      {{/if}}
+    </div>
+    {{/if}}
+  </div>
+</body>
+</html>

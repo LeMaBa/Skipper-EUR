@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, TrendingUp, TrendingDown, Users, FileText, Download } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, TrendingDown, Users, FileText, Download, Palette } from 'lucide-react';
 
 const Navigation = () => {
   const navItems = [
@@ -8,6 +8,7 @@ const Navigation = () => {
     { to: '/expenses', icon: TrendingDown, label: 'Ausgaben' },
     { to: '/customers', icon: Users, label: 'Kunden' },
     { to: '/invoices', icon: FileText, label: 'Rechnungen' },
+    { to: '/templates', icon: Palette, label: 'Templates' },
     { to: '/export', icon: Download, label: 'Export' }
   ];
 

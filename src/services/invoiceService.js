@@ -197,16 +197,13 @@ export const invoiceService = {
 
     if (error) throw error
 
-    // TODO: PDF-Archivierung vorübergehend deaktiviert
-    // Problem: pdfmake Callbacks funktionieren nicht zuverlässig im Browser
-    // Lösung: Später mit Supabase Edge Function server-seitig implementieren
-    // Für jetzt: PDFs werden bei Bedarf on-the-fly generiert
-
-    // if (status === 'sent') {
-    //   this.archivePdfInBackground(id).catch(pdfError => {
-    //     console.error('Fehler beim PDF-Archivieren:', pdfError)
-    //   })
-    // }
+    // PDF archivieren wenn Status auf "sent" wechselt
+    if (status === 'sent' && oldStatus !== 'sent') {
+      this.archivePdfInBackground(id).catch(pdfError => {
+        console.error('Fehler beim PDF-Archivieren:', pdfError)
+        // Nicht kritisch - Rechnung wurde trotzdem als versendet markiert
+      })
+    }
 
     // Einnahmen-Verwaltung basierend auf Status-Änderung
     // Fall 1: Status wechselt VON "paid" zu etwas anderem → Einnahme löschen

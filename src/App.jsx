@@ -12,6 +12,7 @@ import CustomersPage from './pages/CustomersPage';
 import InvoicesPage from './pages/InvoicesPage';
 import SettingsPage from './pages/SettingsPage';
 import ExportPage from './pages/ExportPage';
+import TemplatesPage from './pages/TemplatesPage';
 
 function App() {
   return (
@@ -38,6 +39,7 @@ function App() {
               <Route path="customers" element={<CustomersPage />} />
               <Route path="invoices" element={<InvoicesPage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="templates" element={<TemplatesPage />} />
               <Route path="export" element={<ExportPage />} />
             </Route>
           </Routes>
