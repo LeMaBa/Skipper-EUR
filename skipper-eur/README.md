@@ -1,441 +1,488 @@
-# Skipper EÜR Web-App
+# Skipper-EÜR
 
-Eine moderne Cloud-basierte Web-Anwendung zur Verwaltung der Einnahmen-Überschuss-Rechnung (EÜR) für Skipper-Gewerbe.
+**Einnahmen-Überschuss-Rechnung für selbstständige Skipper**
 
-## 🌟 Features
+Eine moderne Web-Applikation zur Verwaltung von Einnahmen, Ausgaben und Rechnungen für Kleinunternehmer im Skippergewerbe. Entwickelt mit React, Vite und Supabase.
 
-### ✅ Authentifizierung & Datensicherheit
-- ✓ **Supabase Authentication** - Sicheres Login-System
-- ✓ **Multi-User Support** - Jeder Nutzer hat eigene Daten
-- ✓ **Row Level Security** - Daten sind strikt getrennt
-- ✓ **Cloud-basiert** - Von überall erreichbar
+---
 
-### ✅ Einnahmen-Verwaltung
-- ✓ Liste mit Sortierung und Suche
-- ✓ Formular zum Erstellen und Bearbeiten
-- ✓ Löschen mit Bestätigungsdialog
-- ✓ Zusammenfassung mit Gesamtsumme
-- ✓ **Beleg-Upload** - Fotos/PDFs hochladen und verwalten
+## 🚀 Features
 
-### ✅ Ausgaben-Verwaltung
-- ✓ Liste mit Sortierung, Suche und Kategorie-Filter
-- ✓ Formular mit automatischer Beleg-Nr. Generierung
-- ✓ Kategoriesystem mit farbigen Badges
-- ✓ Zusammenfassung nach Kategorien
-- ✓ **Beleg-Upload** - Rechnungen und Quittungen hochladen
+### Kernfunktionen
 
-### ✅ Dashboard & Visualisierung
-- ✓ **Statistik-Karten**
-  - Einnahmen, Ausgaben, Gewinn/Verlust
-  - Kleinunternehmer-Status (% der Grenze)
-  - Anzahl der Buchungen
+#### 📊 Dashboard
+- **Jahresübersicht** mit Einnahmen, Ausgaben und Gewinn
+- **Statistik-Karten** für schnelle Übersicht
+- **Kategorien-Charts** (Pie Chart für Ausgaben)
+- **Monatsverlauf** (Bar Chart für Ein-/Ausgaben)
+- **Jahresfilter** für beliebige Geschäftsjahre
 
-- ✓ **Charts mit Recharts**
-  - Kreisdiagramm: Ausgaben nach Kategorie
-  - Balkendiagramm: Monatlicher Verlauf
+#### 💰 Einnahmenverwaltung
+- **Vollständiges CRUD** (Create, Read, Update, Delete)
+- **Auftraggeber & Törn/Anlass** dokumentieren
+- **Zahlungsnachweise hochladen** (JPG, PNG, HEIC, PDF bis 10 MB)
+- **Verknüpfung mit Rechnungen** - automatische Einnahme bei Rechnung
+- **PDF-Vorschau** direkt aus der Einnahmen-Liste
+- **Suchfunktion** nach Auftraggeber oder Törn
+- **Sortierung** nach Datum (neueste zuerst)
 
-- ✓ **Schnellaktionen**
-  - Buttons zum direkten Hinzufügen von Einnahmen/Ausgaben
+#### 💸 Ausgabenverwaltung
+- **Vollständiges CRUD** mit Kategorisierung
+- **Kategorien**: Treibstoff, Hafen/Liegeplatz, Versicherung, Wartung, Verpflegung, Sonstiges
+- **Automatische Belegnummern** (fortlaufend)
+- **Belegverwaltung** (Hochladen von Quittungen/Rechnungen)
+- **Filterfunktion** nach Kategorie und Beschreibung
+- **Ausgaben nach Kategorie** - Übersicht im Dashboard
 
-### ✅ Export-Funktionen
-- ✓ **CSV-Export** - Excel/Google Sheets kompatibel
-- ✓ **Excel-Export** - Formatierte .xlsx mit mehreren Tabellenblättern
-- ✓ **PDF-Export** - Professionelle EÜR als druckfertiges PDF
-- ✓ **Backup-Funktion** - Alle Daten exportieren
+#### 🧾 Rechnungsverwaltung
+- **Professionelle Rechnungen erstellen**
+- **Kundenverwaltung** integriert
+- **Positionen** mit Menge, Einzelpreis und Gesamt
+- **Steuersatz konfigurierbar** (0% für Kleinunternehmer, 19% regulär)
+- **Status-Workflow**: Entwurf → Versendet → Bezahlt → Storniert
+- **Individuelles Anschreiben** pro Rechnung (optional)
+- **Fälligkeitsdatum** mit Standardwert (14 Tage)
+- **Zahlungsbedingungen** anpassbar
 
-### ✅ Einstellungen
-- ✓ Persönliche Daten (Name, Steuernummer)
-- ✓ Geschäftsjahr-Auswahl
-- ✓ Kleinunternehmer-Grenze konfigurierbar
-- ✓ Manuelles Backup erstellen
+#### 🔒 GoBD-konforme Unveränderbarkeit
+- **Automatisches Sperren** beim Versenden
+- **SHA-256 Hash** zur Integritätssicherung
+- **Audit Trail** - vollständige Änderungshistorie
+- **Gesperrte Rechnungen** können nicht mehr bearbeitet werden
+- **Lösch-Versuche** werden protokolliert
 
-### ✅ Dark Mode
-- ✓ **Vollständiger Dark Mode** - Alle Komponenten unterstützt
-- ✓ **System-Präferenz Detection** - Respektiert OS Theme
-- ✓ **Toggle Button** im Header für schnelles Wechseln
-- ✓ **Persistenz** - Deine Wahl wird gespeichert
-- ✓ **Smooth Transitions** - Sanfte Farbübergänge
+#### 👥 Kundenverwaltung
+- **Vollständige Kontaktdaten** (Name, Firma, Adresse, E-Mail, Telefon)
+- **Automatische Kundennummern** (fortlaufend)
+- **Rechnungsübersicht** pro Kunde
+- **Suche** nach Name, Firma, E-Mail oder Stadt
+- **Kartenansicht** mit allen relevanten Infos
 
-### ✅ Deployment & DevOps
-- ✓ **Docker Support** - Einfaches Deployment mit Docker/Docker Compose
-- ✓ **GitHub Actions CI/CD** - Automatische Tests und Builds
-- ✓ **Security Scanning** - Trivy & Gitleaks Integration
-- ✓ **Multi-Platform** - Docker Images für AMD64 & ARM64
+#### 📄 PDF-Export
+- **Professionelle Rechnungs-PDFs** mit pdfmake
+- **Vollständiges Branding**:
+  - Name, Adresse, Kontaktdaten
+  - Steuernummer
+  - Bankverbindung (IBAN, BIC, Bankname)
+- **Individuelles Anschreiben** oder Standard-Grußformel
+- **Footer mit Sections**:
+  - KONTAKT (Name, Adresse)
+  - Kontaktdaten (Telefon, E-Mail)
+  - BANKVERBINDUNG (Bank, IBAN, BIC)
+- **PDF direkt öffnen** oder herunterladen
+- **EÜR-Report** als PDF exportieren (Einnahmen + Ausgaben)
 
-## 🚀 Technologie-Stack
+#### 📤 Daten-Export
+- **CSV-Export** für Einnahmen und Ausgaben
+- **Excel-Export** (XLSX) mit Formatierung
+- **PDF-Export** für EÜR-Jahresberichte
+- **Vollständiger Backup** (alle Daten als CSV/JSON)
+
+#### 🎨 User Experience
+- **Dark Mode** - vollständig implementiert
+- **Responsive Design** - funktioniert auf Desktop, Tablet und Mobile
+- **Setup-Dialog** beim ersten Login:
+  - Stammdaten erfassen (Name, Adresse, Bank)
+  - Kann übersprungen werden
+  - Erscheint nur einmal
+- **Suchfunktionen** in allen Listen
+- **Leere Zustände** mit hilfreichen Call-to-Actions
+- **Loading States** für besseres Feedback
+
+#### 🔐 Authentifizierung & Sicherheit
+- **Supabase Authentication** - E-Mail/Passwort
+- **Row Level Security (RLS)** - jeder User sieht nur seine Daten
+- **Sichere Datei-Uploads** - User-isolierte Storage Buckets
+- **Session Management** - automatisches Refresh
+- **Protected Routes** - nicht eingeloggte User → Login-Seite
+- **Audit Trail** ohne auth.users Exposure (Security Fix)
+
+#### ⚙️ Einstellungen
+- **Geschäftsjahr** auswählen
+- **Persönliche Daten**:
+  - Name / Firma
+  - Vollständige Adresse
+  - Steuernummer
+- **Kontaktdaten**:
+  - Telefon
+  - E-Mail
+  - Website (optional)
+- **Bankverbindung**:
+  - Bankname
+  - IBAN
+  - BIC
+- **Kleinunternehmer-Grenze** (Standard: 100.000 €)
+- **Manuelles Backup** - Export aller Daten
+
+---
+
+## 🛠️ Technologie-Stack
 
 ### Frontend
-- **Framework:** React 18 + Vite
-- **Styling:** Tailwind CSS mit Dark Mode Support
-- **Charts:** Recharts
-- **Icons:** Lucide React
-- **Routing:** React Router v6
-- **Export:** XLSX Library + pdfmake
+- **React 18** - UI Framework
+- **Vite** - Build Tool & Dev Server
+- **Tailwind CSS** - Utility-First CSS
+- **React Router** - Client-Side Routing
+- **Lucide React** - Icon Library
+- **pdfmake** - PDF-Generierung im Browser
 
-### Backend & Infrastruktur
-- **Database:** Supabase PostgreSQL (Cloud)
-- **Authentication:** Supabase Auth
-- **File Storage:** Supabase Storage
-- **Security:** Row Level Security (RLS)
-- **API:** Supabase REST API
-- **Deployment:** Docker + Nginx
+### Backend (Supabase)
+- **PostgreSQL** - Relationale Datenbank
+- **Row Level Security** - Multi-Tenant Datenisolation
+- **Supabase Auth** - Authentifizierung
+- **Supabase Storage** - Datei-Uploads (Belege)
+- **Realtime** (optional nutzbar für Live-Updates)
 
-### DevOps
-- **Container:** Docker & Docker Compose
-- **CI/CD:** GitHub Actions
-- **Security:** Trivy, Gitleaks, Dependabot
-- **Registry:** GitHub Container Registry (ghcr.io)
+### Datenbank-Features
+- **Automatische Backups** (täglich, 7 Tage Retention)
+- **Trigger & Functions** für Audit Trail
+- **Foreign Key Constraints** für Datenintegrität
+- **Indizes** für Performance
 
-## 📦 Installation & Start
+---
+
+## 📦 Installation
 
 ### Voraussetzungen
-- Node.js 20+ und npm
-- Supabase Account (kostenlos unter [supabase.com](https://supabase.com))
+- Node.js 18+ und npm
+- Supabase Account (kostenlos bei [supabase.com](https://supabase.com))
 
-### 1. Supabase Projekt erstellen
+### 1. Repository klonen
+```bash
+git clone <repository-url>
+cd Skipper-EÜR/skipper-eur
+```
 
-1. Gehe zu [supabase.com](https://supabase.com) und erstelle ein neues Projekt
-2. Wähle Region: **Europe (Frankfurt)** für DSGVO-Konformität
-3. Notiere dir:
-   - **Project URL** (z.B. `https://xxxxx.supabase.co`)
-   - **anon/public key** (findet man unter Settings → API)
+### 2. Dependencies installieren
+```bash
+npm install
+```
 
-### 2. Datenbank Schema einrichten
+### 3. Supabase Projekt erstellen
+1. Neues Projekt auf [supabase.com](https://supabase.com) erstellen
+2. Region: **Europe (Frankfurt)** empfohlen
+3. API Keys notieren (Project URL + anon key)
 
-1. Öffne **SQL Editor** in Supabase Dashboard
-2. Führe das Schema aus `supabase-schema.sql` aus
-3. Erstelle den **Storage Bucket** unter Storage → "receipts" (privat)
-
-### 3. Lokale Installation
+### 4. Datenbank einrichten
+Führe alle SQL-Migrationen in dieser Reihenfolge im Supabase SQL Editor aus:
 
 ```bash
-# Repository klonen
-git clone https://github.com/dein-username/skipper-eur.git
-cd skipper-eur
+skipper-eur/supabase-migrations/
+  01_initial_schema.sql              # Basis-Tabellen (income, expenses, settings)
+  03_invoices_and_customers.sql     # Rechnungen & Kunden
+  04_audit_trail.sql                 # GoBD Audit Trail & Unveränderbarkeit
+  05_fix_audit_triggers.sql          # Trigger-Fixes
+  06_add_pdf_columns.sql             # PDF-Archivierung
+  07_add_user_details.sql            # Erweiterte Stammdaten
+  08_add_customer_number.sql         # Automatische Kundennummern
+  09_add_invoice_greeting.sql        # Individuelles Anschreiben
+  10_add_setup_completed.sql         # Setup-Dialog Flag
+  11_fix_audit_trail_security.sql    # Security Fix (auth.users)
+```
 
-# Dependencies installieren
-npm install
+### 5. Environment Variables
+Erstelle `.env` Datei:
 
-# Environment Variables erstellen
-cp .env.example .env
+```env
+VITE_SUPABASE_URL=https://xxxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGc...
+```
 
-# .env bearbeiten und Supabase Credentials einfügen
-# VITE_SUPABASE_URL=https://xxxxx.supabase.co
-# VITE_SUPABASE_ANON_KEY=eyJhbGc...
+**Wichtig:** `.env` zu `.gitignore` hinzufügen!
 
-# Development Server starten
+### 6. Development Server starten
+```bash
 npm run dev
 ```
 
-Die App läuft dann unter: `http://localhost:5173`
+App läuft auf `http://localhost:5173`
 
-### 4. Docker Deployment (optional)
+---
 
+## 🚀 Deployment
+
+### Production Build
 ```bash
-# Build & Start mit Docker Compose
-docker-compose up -d
-
-# App läuft auf http://localhost:3000
-```
-
-Siehe [DOCKER.md](DOCKER.md) für Details.
-
-## 🎨 Dark Mode
-
-Dark Mode ist vollständig integriert! Siehe [DARKMODE.md](DARKMODE.md) für Details zur Implementierung und Verwendung.
-
-**Features:**
-- 🌓 Toggle Button im Header
-- 🔄 System-Präferenz Detection
-- 💾 LocalStorage Persistence
-- ⚡ Smooth Transitions
-- 🎨 Konsistentes Design in allen Komponenten
-
-## 📖 Verwendung
-
-### 1. Erste Schritte
-
-1. Öffne die App im Browser
-2. **Registriere** einen neuen Account oder **Melde dich an**
-3. Gehe zu **Einstellungen** und konfiguriere:
-   - Deinen Namen
-   - Deine Steuernummer
-   - Das Geschäftsjahr
-   - Die Kleinunternehmer-Grenze
-
-### 2. Einnahmen verwalten
-
-- Klicke auf **"Einnahmen"** in der Navigation
-- Füge eine neue Einnahme hinzu mit:
-  - Datum des Zahlungseingangs
-  - Auftraggeber/Beschreibung
-  - Törn/Anlass
-  - Betrag in Euro
-  - **Optional:** Beleg/Rechnung hochladen (Foto oder PDF)
-- Bearbeite oder lösche Einnahmen über die Aktions-Buttons
-- **Lade Belege herunter** mit dem Download-Button
-
-### 3. Ausgaben verwalten
-
-- Klicke auf **"Ausgaben"** in der Navigation
-- Füge eine neue Ausgabe hinzu mit:
-  - Datum der Zahlung
-  - Beschreibung
-  - Kategorie (z.B. Fortbildung, Reisekosten, etc.)
-  - Beleg-Nr. (wird automatisch generiert)
-  - Betrag in Euro
-  - **Optional:** Rechnung/Quittung hochladen
-- Filtere nach Kategorien oder suche nach Beschreibung
-
-### 4. Dashboard nutzen
-
-Das Dashboard zeigt dir:
-- Übersicht über Einnahmen, Ausgaben und Gewinn
-- Kleinunternehmer-Status (% der 100.000€ Grenze)
-- Ausgaben-Verteilung nach Kategorien (Kreisdiagramm)
-- Monatlicher Verlauf (Balkendiagramm)
-- Schnellaktionen zum direkten Hinzufügen
-
-### 5. Daten exportieren
-
-1. Klicke auf **"Export"** im Header
-2. Wähle das Format:
-   - **CSV:** Für Excel, Google Sheets, etc.
-   - **Excel:** Formatierte .xlsx-Datei mit Tabellenblättern
-   - **PDF:** Professionelle EÜR als druckfertiges Dokument
-3. Die Datei wird automatisch heruntergeladen
-
-### 6. Dark Mode verwenden
-
-- Klicke auf das **🌙 Moon Icon** (Light Mode) oder **☀️ Sun Icon** (Dark Mode) im Header
-- Der Dark Mode wird automatisch aktiviert, wenn dein Betriebssystem auf Dark Mode eingestellt ist
-- Deine Wahl wird gespeichert und beim nächsten Besuch wiederhergestellt
-
-## 📂 Kategorien für Ausgaben
-
-- **Fortbildung** (Blau) - SSS-Prüfung, Seminare, Kurse
-- **Reisekosten** (Grün) - Anreise zu Törns, Sprit, Parkgebühren
-- **Unterkunft** (Orange) - Hotels, Übernachtungen
-- **Arbeitsmittel** (Violett) - Kleidung, Werkzeug, Equipment
-- **Versicherung** (Rot) - Berufshaftpflicht, etc.
-- **Kleidung (anteilig)** (Pink) - Berufskleidung, anteilig absetzbar
-- **Sonstige** (Grau) - Andere betriebliche Ausgaben
-
-## 💾 Datenspeicherung & Sicherheit
-
-### Cloud-Speicherung mit Supabase
-- ✅ **PostgreSQL Datenbank** in EU (Frankfurt)
-- ✅ **Automatische Backups** (täglich, 7 Tage Retention)
-- ✅ **Row Level Security** - Jeder User sieht nur seine eigenen Daten
-- ✅ **Verschlüsselte Verbindung** (HTTPS)
-- ✅ **DSGVO-konform** (EU-Region)
-
-### Dateiuploads
-- ✅ **Supabase Storage** für Belege (max. 10 MB)
-- ✅ **Unterstützte Formate:** JPG, PNG, HEIC, PDF
-- ✅ **Signierte URLs** für sicheren Zugriff
-- ✅ **Automatisches Löschen** beim Entfernen von Buchungen
-
-### Backup-Strategie
-- **Automatisch:** Supabase Daily Backups (7 Tage)
-- **Manuell:** Regelmäßiger Daten-Export als CSV/Excel
-- 💡 **Empfehlung:** Monatlicher Export als lokales Backup
-
-## 🌐 Deployment
-
-### Option 1: Vercel (empfohlen für Production)
-
-```bash
-# Vercel CLI installieren
-npm i -g vercel
-
-# Deployen
-vercel
-
-# Environment Variables in Vercel Dashboard hinzufügen:
-# VITE_SUPABASE_URL
-# VITE_SUPABASE_ANON_KEY
-```
-
-### Option 2: Docker
-
-Siehe [DOCKER.md](DOCKER.md) für Details.
-
-### Option 3: Netlify
-
-```bash
-# Build
 npm run build
-
-# Deploy dist/ Ordner zu Netlify
-# Environment Variables hinzufügen
+npm run preview  # Lokale Preview
 ```
 
-## 🔧 Entwicklung
+### Empfohlene Plattformen
 
-### Projektstruktur
+#### Vercel (empfohlen)
+1. GitHub Repository verbinden
+2. Framework: **Vite**
+3. Environment Variables hinzufügen
+4. Deploy
+
+#### Netlify
+1. Repository verbinden
+2. Build command: `npm run build`
+3. Publish directory: `dist`
+4. Environment Variables hinzufügen
+
+---
+
+## 📁 Projekt-Struktur
 
 ```
 skipper-eur/
 ├── src/
-│   ├── components/
-│   │   ├── auth/         # Login, ProtectedRoute
-│   │   ├── layout/       # Header, Navigation, Layout
-│   │   ├── dashboard/    # Dashboard, Stats, Charts
-│   │   ├── income/       # Einnahmen-Komponenten
-│   │   ├── expenses/     # Ausgaben-Komponenten
-│   │   ├── shared/       # Wiederverwendbare Komponenten
-│   │   ├── export/       # Export-Komponenten
-│   │   └── settings/     # Einstellungen
-│   ├── context/
-│   │   ├── AuthContext.jsx       # Auth State Management
-│   │   ├── AppContext.jsx        # App State Management
-│   │   └── ThemeContext.jsx      # Dark Mode State
-│   ├── lib/
-│   │   └── supabaseClient.js     # Supabase Client Init
-│   ├── services/
-│   │   ├── authService.js        # Authentication
-│   │   ├── incomeService.js      # Income CRUD
-│   │   ├── expenseService.js     # Expense CRUD
-│   │   ├── settingsService.js    # Settings CRUD
-│   │   ├── statsService.js       # Statistics
-│   │   ├── storageService.js     # File Upload/Download
-│   │   ├── exportService.js      # CSV/Excel Export
-│   │   └── pdfExportService.js   # PDF Generation
-│   ├── pages/            # Seiten-Komponenten
-│   ├── styles/           # CSS & Dark Mode Classes
-│   ├── utils/            # Utility-Funktionen
-│   └── App.jsx           # Haupt-App-Komponente
-├── .github/
-│   └── workflows/        # GitHub Actions CI/CD
-├── public/               # Static Assets
-├── Dockerfile            # Docker Build
-├── docker-compose.yml    # Docker Compose Config
-├── nginx.conf           # Nginx Configuration
-├── supabase-schema.sql  # Database Schema
-└── README.md            # Diese Datei
+│   ├── components/          # React Komponenten
+│   │   ├── auth/           # Login, Protected Routes
+│   │   ├── customers/      # Kundenverwaltung
+│   │   ├── dashboard/      # Dashboard Widgets
+│   │   ├── expenses/       # Ausgaben-Komponenten
+│   │   ├── income/         # Einnahmen-Komponenten
+│   │   ├── invoices/       # Rechnungs-Komponenten
+│   │   ├── layout/         # Header, Navigation
+│   │   ├── settings/       # Einstellungen
+│   │   ├── setup/          # Setup-Dialog
+│   │   └── shared/         # Wiederverwendbare UI-Komponenten
+│   ├── context/            # React Context (App, Auth)
+│   ├── lib/                # Supabase Client
+│   ├── pages/              # Seiten-Komponenten
+│   ├── services/           # API Services
+│   │   ├── authService.js
+│   │   ├── customerService.js
+│   │   ├── expenseService.js
+│   │   ├── incomeService.js
+│   │   ├── invoiceService.js
+│   │   ├── invoicePdfService.js
+│   │   ├── settingsService.js
+│   │   ├── statsService.js
+│   │   └── storageService.js
+│   ├── utils/              # Hilfsfunktionen
+│   ├── App.jsx             # Root Component
+│   └── main.jsx            # Entry Point
+├── supabase-migrations/    # SQL Migrationen
+├── public/                 # Statische Assets
+├── .env                    # Environment Variables (nicht in Git!)
+├── package.json
+├── vite.config.js
+└── tailwind.config.js
 ```
-
-### Verfügbare Scripts
-
-```bash
-# Development
-npm run dev              # Startet Dev Server (Port 5173)
-npm run build           # Production Build
-npm run preview         # Preview des Production Builds
-npm run lint            # ESLint Code Quality Check
-
-# Docker
-docker-compose up -d    # Start mit Docker
-docker-compose down     # Stop Docker Container
-docker-compose logs -f  # Logs anzeigen
-```
-
-### Environment Variables
-
-```env
-# .env (für Development)
-VITE_SUPABASE_URL=https://xxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGc...
-
-# Weitere Optionen (optional)
-VITE_APP_NAME=Skipper EÜR
-VITE_APP_VERSION=2.0.0
-```
-
-## 🔐 Sicherheit
-
-### Implementierte Security Features
-- ✅ **Row Level Security (RLS)** - User-Daten sind strikt getrennt
-- ✅ **Supabase Auth** - Sichere Authentifizierung
-- ✅ **Signierte URLs** für Datei-Zugriffe (1h gültig)
-- ✅ **Input Validation** im Frontend
-- ✅ **HTTPS** in Production (automatisch durch Vercel/Netlify)
-- ✅ **Security Scanning** (Trivy, Gitleaks) in CI/CD
-
-### Best Practices
-- ⚠️ Niemals `.env` in Git committen
-- ⚠️ Nur `ANON_KEY` im Frontend verwenden (niemals `SERVICE_ROLE_KEY`)
-- ⚠️ RLS Policies für alle Tabellen aktivieren
-- ⚠️ Regelmäßige Backups erstellen
-- ⚠️ Starke Passwörter verwenden
-
-## 📱 Browser-Kompatibilität
-
-Die App funktioniert in allen modernen Browsern:
-- ✅ Chrome/Edge (empfohlen)
-- ✅ Firefox
-- ✅ Safari
-- ✅ Mobile Safari (iOS)
-- ✅ Chrome Mobile (Android)
-- ⚠️ Internet Explorer wird nicht unterstützt
-
-## 📐 Responsive Design
-
-Die App ist optimiert für:
-- 📱 **Mobile** (ab 320px) - Vollständig responsive
-- 📱 **Tablet** (ab 768px) - Optimiertes Layout
-- 💻 **Desktop** (ab 1024px) - Maximaler Komfort
-
-## 🐛 Troubleshooting
-
-### Login funktioniert nicht
-- Prüfe ob Supabase-Credentials korrekt sind
-- Schaue in Supabase Dashboard → Authentication → Users
-- Email-Bestätigung in Supabase deaktiviert? (Settings → Auth → Providers)
-
-### Datei-Upload schlägt fehl
-- Max. 10 MB pro Datei
-- Nur JPG, PNG, HEIC, PDF erlaubt
-- Prüfe Storage Policies in Supabase
-
-### Dark Mode funktioniert nicht
-- Browser-Cache löschen
-- Prüfe ob `dark` Klasse auf `<html>` gesetzt wird
-- Console für Fehler checken
-
-### Daten werden nicht geladen
-- Netzwerk-Tab in Browser DevTools checken
-- RLS Policies in Supabase überprüfen
-- Console-Logs für Fehler ansehen
-
-## 📚 Weitere Dokumentation
-
-- [DARKMODE.md](DARKMODE.md) - Dark Mode Implementierung
-- [DOCKER.md](DOCKER.md) - Docker Deployment Guide
-- [.github/WORKFLOWS.md](.github/WORKFLOWS.md) - CI/CD Pipeline Dokumentation
-- [.github/SETUP.md](.github/SETUP.md) - GitHub Actions Setup
-
-## 🚀 Roadmap (Optional)
-
-### Nice-to-have Features
-- 🔔 Realtime Updates (Supabase Realtime)
-- 📊 Erweiterte Analytics
-- 📱 Progressive Web App (PWA)
-- 🔍 Volltextsuche
-- 📧 Email-Benachrichtigungen
-- 🌐 Multi-Language Support
-- 👥 Team-Features (mehrere User pro Account)
-- 📄 Automatische Steuererklärung-Daten
-
-## 🤝 Contributing
-
-Pull Requests sind willkommen! Für größere Änderungen öffne bitte zuerst ein Issue.
-
-## 📄 Lizenz
-
-Dieses Projekt wurde erstellt für private und gewerbliche Nutzung.
-
-## 🙏 Credits
-
-- **Supabase** - Backend Infrastructure
-- **Recharts** - Chart Library
-- **Tailwind CSS** - Styling
-- **Lucide** - Icons
-- **pdfmake** - PDF Generation
 
 ---
 
-**Viel Erfolg mit deiner EÜR!** ⚓️
+## 🗄️ Datenbank-Schema
 
-**Version 2.0** - Cloud-basiert mit Supabase, Dark Mode & Docker Support
+### Haupttabellen
+
+#### `income` - Einnahmen
+- `id` (UUID, PK)
+- `user_id` (UUID, FK → auth.users)
+- `date` (DATE)
+- `description` (TEXT) - Auftraggeber
+- `occasion` (TEXT) - Törn/Anlass
+- `amount` (DECIMAL)
+- `file_path` (TEXT) - Zahlungsnachweis
+- `file_name` (TEXT)
+- `invoice_id` (UUID, FK → invoices) - Optional, bei Rechnung
+- `created_at`, `updated_at` (TIMESTAMPTZ)
+
+#### `expenses` - Ausgaben
+- `id` (UUID, PK)
+- `user_id` (UUID, FK → auth.users)
+- `date` (DATE)
+- `description` (TEXT)
+- `category` (TEXT) - Treibstoff, Hafen, etc.
+- `receipt_no` (TEXT) - Belegnummer
+- `amount` (DECIMAL)
+- `file_path` (TEXT) - Beleg
+- `file_name` (TEXT)
+- `created_at`, `updated_at` (TIMESTAMPTZ)
+
+#### `invoices` - Rechnungen
+- `id` (UUID, PK)
+- `user_id` (UUID, FK → auth.users)
+- `customer_id` (UUID, FK → customers)
+- `invoice_number` (TEXT, unique)
+- `invoice_date` (DATE)
+- `due_date` (DATE)
+- `status` (TEXT) - draft, sent, paid, cancelled
+- `subtotal` (DECIMAL)
+- `tax_rate` (DECIMAL)
+- `tax_amount` (DECIMAL)
+- `total_amount` (DECIMAL)
+- `greeting` (TEXT) - Individuelles Anschreiben
+- `notes` (TEXT)
+- `terms` (TEXT) - Zahlungsbedingungen
+- `locked` (BOOLEAN) - Nach Versendung gesperrt
+- `invoice_hash` (TEXT) - SHA-256 Hash
+- `pdf_path` (TEXT) - Archiviertes PDF
+- `created_at`, `updated_at` (TIMESTAMPTZ)
+
+#### `invoice_items` - Rechnungspositionen
+- `id` (UUID, PK)
+- `invoice_id` (UUID, FK → invoices)
+- `description` (TEXT)
+- `quantity` (DECIMAL)
+- `unit_price` (DECIMAL)
+- `total` (DECIMAL)
+- `sort_order` (INTEGER)
+
+#### `customers` - Kunden
+- `id` (UUID, PK)
+- `user_id` (UUID, FK → auth.users)
+- `customer_number` (TEXT, unique) - Auto-generiert
+- `name` (TEXT)
+- `company` (TEXT, optional)
+- `address` (TEXT)
+- `postal_code` (TEXT)
+- `city` (TEXT)
+- `email` (TEXT)
+- `phone` (TEXT)
+- `created_at`, `updated_at` (TIMESTAMPTZ)
+
+#### `settings` - Benutzer-Einstellungen
+- `id` (UUID, PK)
+- `user_id` (UUID, FK → auth.users, unique)
+- `year` (INTEGER) - Geschäftsjahr
+- `name` (TEXT)
+- `address` (TEXT)
+- `postal_code`, `city`, `country` (TEXT)
+- `tax_number` (TEXT)
+- `phone`, `email`, `website` (TEXT)
+- `bank_name`, `iban`, `bic` (TEXT)
+- `small_business_limit` (DECIMAL, default 100000)
+- `setup_completed` (BOOLEAN, default false)
+- `created_at`, `updated_at` (TIMESTAMPTZ)
+
+#### `invoice_audit_log` - Änderungsprotokoll (GoBD)
+- `id` (UUID, PK)
+- `invoice_id` (UUID, FK → invoices)
+- `user_id` (UUID, FK → auth.users)
+- `action` (TEXT) - created, updated, status_changed, etc.
+- `old_values`, `new_values` (JSONB)
+- `changes_summary` (TEXT)
+- `ip_address` (INET)
+- `user_agent` (TEXT)
+- `created_at` (TIMESTAMPTZ)
+
+### Views
+
+#### `invoice_audit_trail`
+Sichere View für Audit Trail (ohne auth.users JOIN)
+- Zeigt nur `user_id` statt Email (Security)
+- Mit Rechnungsnummer für bessere Lesbarkeit
+
+---
+
+## 🔐 Sicherheit
+
+### Row Level Security (RLS)
+Alle Tabellen haben RLS aktiviert mit Policies:
+- User sehen **nur ihre eigenen Daten**
+- Basiert auf `auth.uid()` - nicht manipulierbar
+- Automatische Filterung auf DB-Ebene
+
+### Storage Security
+- **Private Buckets** - nur für authentifizierte User
+- **User-Isolation**: `{user_id}/{type}/{file}`
+- **Dateityp-Validierung**: Nur JPG, PNG, HEIC, PDF
+- **Größen-Limit**: 10 MB pro Datei
+- **Signierte URLs** für temporären Zugriff (1 Stunde)
+
+### Audit Trail
+- **Alle Änderungen** werden protokolliert
+- **Unveränderbar** - Logs können nicht gelöscht werden
+- **SHA-256 Hashes** für Rechnungsintegrität
+- **GoBD-konform** für deutsche Buchhaltung
+
+### Auth Security
+- **Supabase Auth** - Battle-tested
+- **Email/Passwort** mit Validierung
+- **JWT Tokens** - automatisches Refresh
+- **Session Management** - 7 Tage Standard
+- **Kein auth.users Exposure** in Views
+
+---
+
+## 💡 Nutzung
+
+### Erster Login
+1. **Registrieren** auf Login-Seite
+2. **Setup-Dialog** erscheint automatisch
+3. **Stammdaten eingeben** (oder überspringen)
+4. **Dashboard** wird angezeigt
+
+### Workflow
+1. **Kunden anlegen** (optional, aber empfohlen)
+2. **Rechnung erstellen** mit Positionen
+3. **Status auf "Versendet"** setzen → Rechnung wird gesperrt
+4. **Bei Zahlungseingang**: Status → "Bezahlt" + Zahlungsnachweis hochladen
+5. **Einnahme wird automatisch erstellt**
+6. **Ausgaben erfassen** mit Belegen
+7. **Dashboard** zeigt Übersicht
+8. **Jahresende**: EÜR als PDF exportieren
+
+### Kleinunternehmer-Regelung
+- **Steuersatz auf 0% setzen** bei Rechnungserstellung
+- **Hinweis automatisch auf PDF**: "Gemäß §19 UStG wird keine Umsatzsteuer berechnet"
+- **Grenze überwachen**: Dashboard zeigt Warnung bei Überschreitung
+
+---
+
+## 🆘 Support & Dokumentation
+
+### Häufige Fragen
+
+**Q: Kann ich alte Rechnungen nachträglich ändern?**
+A: Nein, gesperrte Rechnungen (Status "Versendet" oder höher) sind GoBD-konform unveränderbar. Nur der Status kann noch geändert werden.
+
+**Q: Wo werden meine Daten gespeichert?**
+A: In Supabase (PostgreSQL) in der EU-Region (Frankfurt). Backups werden täglich erstellt.
+
+**Q: Kann ich mehrere Jahre verwalten?**
+A: Ja, über Einstellungen → Geschäftsjahr kannst du zwischen Jahren wechseln. Alle Daten bleiben erhalten.
+
+**Q: Funktioniert die App offline?**
+A: Nein, es ist eine Online-Anwendung die eine Internet-Verbindung benötigt.
+
+**Q: Kann ich meine Daten exportieren?**
+A: Ja, über Settings → Manuelles Backup kannst du alle Daten als CSV/JSON exportieren.
+
+---
+
+## 📝 Changelog
+
+### Version 2.0 (2026-02-03)
+- ✨ Individuelles Anschreiben für Rechnungen
+- ✨ Setup-Dialog für neue User
+- 🎨 Verbesserter PDF-Footer mit strukturierten Headers
+- 🎨 PDF-Header Styling (schwarz statt blau)
+- 🔧 Einnahmen-Liste: Direkte PDF-Vorschau für Rechnungen
+- 🔒 Security-Fix: invoice_audit_trail ohne auth.users Exposure
+
+### Version 1.0 (2026-02-02)
+- 🎉 Initial Release
+- ✅ Vollständige Einnahmen-/Ausgabenverwaltung
+- ✅ Rechnungsverwaltung mit Kunden
+- ✅ PDF-Export
+- ✅ GoBD-konformes Audit Trail
+- ✅ Supabase Backend
+- ✅ Dark Mode
+- ✅ Responsive Design
+
+---
+
+## 📜 Lizenz
+
+Proprietär - Alle Rechte vorbehalten.
+
+---
+
+## 👤 Autor
+
+Entwickelt für selbstständige Skipper zur Vereinfachung der Buchhaltung.
+
+---
+
+## 🙏 Acknowledgments
+
+- **Supabase** - Backend-as-a-Service
+- **Tailwind CSS** - UI Framework
+- **pdfmake** - PDF-Generierung
+- **Lucide** - Icon Library
+- **React Team** - UI Framework
