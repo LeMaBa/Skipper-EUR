@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx'
+import ExcelJS from 'exceljs'
 import { formatDate } from '../utils/formatDate'
 import { formatCurrency } from '../utils/formatCurrency'
 import { pdfExportService } from './pdfExportService'
@@ -60,47 +60,42 @@ export const exportToCSV = (income, expenses, settings) => {
 /**
  * Exportiert Daten als Excel
  */
-export const exportToExcel = (income, expenses, settings) => {
-  const workbook = XLSX.utils.book_new();
+export const exportToExcel = async (income, expenses, settings) => {
+  const workbook = new ExcelJS.Workbook();
+
+  const totalIncome = income.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
+  const totalExpenses = expenses.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
 
   // Zusammenfassung Sheet
-  const summaryData = [
+  const summarySheet = workbook.addWorksheet('Zusammenfassung');
+  summarySheet.addRows([
     ['Skipper EÜR', settings.year],
     ['Exportiert am:', formatDate(new Date())],
     [],
     ['', 'Betrag'],
-    ['Einnahmen', income.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0)],
-    ['Ausgaben', expenses.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0)],
-    ['Gewinn/Verlust', income.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0) - expenses.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0)]
-  ];
-  const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
-  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Zusammenfassung');
+    ['Einnahmen', totalIncome],
+    ['Ausgaben', totalExpenses],
+    ['Gewinn/Verlust', totalIncome - totalExpenses]
+  ]);
 
   // Einnahmen Sheet
-  const incomeData = [
-    ['Datum', 'Auftraggeber', 'Törn/Anlass', 'Betrag']
-  ];
+  const incomeSheet = workbook.addWorksheet('Einnahmen');
+  incomeSheet.addRow(['Datum', 'Auftraggeber', 'Törn/Anlass', 'Betrag']);
   income.forEach(item => {
-    incomeData.push([
+    incomeSheet.addRow([
       formatDate(item.date),
       item.description,
       item.occasion,
       parseFloat(item.amount)
     ]);
   });
-  incomeData.push([
-    '', '', 'Summe:',
-    income.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0)
-  ]);
-  const incomeSheet = XLSX.utils.aoa_to_sheet(incomeData);
-  XLSX.utils.book_append_sheet(workbook, incomeSheet, 'Einnahmen');
+  incomeSheet.addRow(['', '', 'Summe:', totalIncome]);
 
   // Ausgaben Sheet
-  const expensesData = [
-    ['Datum', 'Beschreibung', 'Kategorie', 'Beleg-Nr.', 'Betrag']
-  ];
+  const expensesSheet = workbook.addWorksheet('Ausgaben');
+  expensesSheet.addRow(['Datum', 'Beschreibung', 'Kategorie', 'Beleg-Nr.', 'Betrag']);
   expenses.forEach(item => {
-    expensesData.push([
+    expensesSheet.addRow([
       formatDate(item.date),
       item.description,
       item.category,
@@ -108,15 +103,15 @@ export const exportToExcel = (income, expenses, settings) => {
       parseFloat(item.amount)
     ]);
   });
-  expensesData.push([
-    '', '', '', 'Summe:',
-    expenses.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0)
-  ]);
-  const expensesSheet = XLSX.utils.aoa_to_sheet(expensesData);
-  XLSX.utils.book_append_sheet(workbook, expensesSheet, 'Ausgaben');
+  expensesSheet.addRow(['', '', '', 'Summe:', totalExpenses]);
 
   // Download
-  XLSX.writeFile(workbook, `Skipper-EUR-${settings.year}.xlsx`);
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `Skipper-EUR-${settings.year}.xlsx`;
+  link.click();
 };
 
 /**

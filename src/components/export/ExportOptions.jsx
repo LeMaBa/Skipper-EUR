@@ -12,8 +12,8 @@ const ExportOptions = () => {
     exportToCSV(income, expenses, settings)
   }
 
-  const handleExcelExport = () => {
-    exportToExcel(income, expenses, settings)
+  const handleExcelExport = async () => {
+    await exportToExcel(income, expenses, settings)
   }
 
   const handlePDFExport = async () => {
