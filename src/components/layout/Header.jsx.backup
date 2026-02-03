@@ -1,0 +1,48 @@
+import { Ship, Settings, Download } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useApp } from '../../context/AppContext';
+
+const Header = () => {
+  const { settings } = useApp();
+
+  return (
+    <header className="bg-white shadow-sm border-b border-gray-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+        <div className="flex items-center justify-between">
+          {/* Logo und Titel */}
+          <div className="flex items-center gap-3">
+            <div className="bg-primary text-white p-2 rounded-lg">
+              <Ship size={24} />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">Skipper EÜR</h1>
+              <p className="text-sm text-gray-600">
+                Einnahmen-Überschuss-Rechnung {settings.year}
+              </p>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center gap-2">
+            <Link
+              to="/export"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-success text-white rounded-lg hover:bg-green-600 transition-colors"
+            >
+              <Download size={18} />
+              <span className="hidden sm:inline">Export</span>
+            </Link>
+            <Link
+              to="/settings"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+            >
+              <Settings size={18} />
+              <span className="hidden sm:inline">Einstellungen</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+export default Header;

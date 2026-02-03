@@ -1,0 +1,173 @@
+name: Security Scanning
+
+on:
+  schedule:
+    # Jeden Montag um 9:00 UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch: # Manuell auslösbar
+
+jobs:
+  # Job 1: Dependency Vulnerability Scan
+  dependency-scan:
+    name: Scan Dependencies
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run npm audit
+        run: npm audit --audit-level=moderate --json > npm-audit.json
+        continue-on-error: true
+
+      - name: Upload npm audit results
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-results
+          path: npm-audit.json
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v4
+        if: github.event_name == 'pull_request'
+
+  # Job 2: CodeQL Analysis
+  codeql-analysis:
+    name: CodeQL Security Analysis
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+
+  # Job 3: Docker Image Scan
+  docker-image-scan:
+    name: Scan Latest Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          load: true
+          tags: skipper-eur:security-scan
+          cache-from: type=gha
+
+      - name: Run Trivy Vulnerability Scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: skipper-eur:security-scan
+          format: 'table'
+          severity: 'CRITICAL,HIGH,MEDIUM'
+          exit-code: '0'
+
+      - name: Run Trivy Vulnerability Scanner (SARIF)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: skipper-eur:security-scan
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy Results
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+  # Job 4: Secret Scanning
+  secret-scan:
+    name: Scan for Secrets
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Job 5: Create Security Report
+  create-report:
+    name: Create Security Report
+    runs-on: ubuntu-latest
+    needs: [dependency-scan, codeql-analysis, docker-image-scan, secret-scan]
+    if: always()
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Create Security Report
+        run: |
+          cat << EOF > security-report.md
+          # Security Scan Report - $(date +%Y-%m-%d)
+
+          ## Scan Results
+          - Dependency Scan: ${{ needs.dependency-scan.result }}
+          - CodeQL Analysis: ${{ needs.codeql-analysis.result }}
+          - Docker Image Scan: ${{ needs.docker-image-scan.result }}
+          - Secret Scan: ${{ needs.secret-scan.result }}
+
+          ## Recommendations
+          - Review all security alerts in the Security tab
+          - Update dependencies with known vulnerabilities
+          - Check Docker base image for updates
+
+          ## Next Steps
+          1. Check GitHub Security Alerts
+          2. Review Dependabot PRs
+          3. Update vulnerable packages
+          EOF
+
+      - name: Upload Security Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: security-report.md
+
+      - name: Create Issue if Vulnerabilities Found
+        if: |
+          needs.dependency-scan.result == 'failure' ||
+          needs.docker-image-scan.result == 'failure' ||
+          needs.secret-scan.result == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '🔒 Security Scan Alert - ' + new Date().toISOString().split('T')[0],
+              body: '⚠️ Security vulnerabilities wurden gefunden!\n\nBitte überprüfe die Security Scan Results im Actions Tab.\n\nLabels: security, automated',
+              labels: ['security', 'automated']
+            })

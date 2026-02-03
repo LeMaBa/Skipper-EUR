@@ -1,0 +1,143 @@
+import { useState, useRef } from 'react';
+import { Upload, X, FileText, Image } from 'lucide-react';
+
+const FileUpload = ({ onFileSelect, currentFile, onRemove, accept = 'image/*,.pdf' }) => {
+  const [isDragging, setIsDragging] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      handleFile(files[0]);
+    }
+  };
+
+  const handleFileInput = (e) => {
+    const files = e.target.files;
+    if (files.length > 0) {
+      handleFile(files[0]);
+    }
+  };
+
+  const handleFile = (file) => {
+    // Validierung: Max 10MB
+    if (file.size > 10 * 1024 * 1024) {
+      alert('Datei ist zu groß. Maximale Größe: 10 MB');
+      return;
+    }
+
+    // Validierung: Dateityp
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/heic', 'application/pdf'];
+    if (!validTypes.includes(file.type)) {
+      alert('Ungültiger Dateityp. Erlaubt: JPG, PNG, HEIC, PDF');
+      return;
+    }
+
+    // Preview für Bilder erstellen
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setPreview(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setPreview(null);
+    }
+
+    onFileSelect(file);
+  };
+
+  const handleRemoveClick = () => {
+    setPreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    onRemove();
+  };
+
+  const handleClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  if (currentFile || preview) {
+    return (
+      <div className="border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-lg p-4">
+        <div className="flex items-start gap-3">
+          {preview ? (
+            <img src={preview} alt="Preview" className="w-20 h-20 object-cover rounded" />
+          ) : currentFile?.type?.startsWith('image/') ? (
+            <Image className="text-gray-400 dark:text-gray-500" size={40} />
+          ) : (
+            <FileText className="text-gray-400 dark:text-gray-500" size={40} />
+          )}
+
+          <div className="flex-1">
+            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+              {currentFile?.name || 'Beleg'}
+            </p>
+            {currentFile?.size && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {(currentFile.size / 1024).toFixed(1)} KB
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRemoveClick}
+            className="text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+          >
+            <X size={20} />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div
+        onClick={handleClick}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+          isDragging
+            ? 'border-primary bg-blue-50 dark:bg-blue-900/20'
+            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 bg-white dark:bg-gray-800'
+        }`}
+      >
+        <Upload className="mx-auto mb-3 text-gray-400 dark:text-gray-500" size={40} />
+        <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          Klicken zum Hochladen oder Datei hierher ziehen
+        </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          JPG, PNG, HEIC oder PDF (max. 10 MB)
+        </p>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={accept}
+        onChange={handleFileInput}
+        className="hidden"
+      />
+    </div>
+  );
+};
+
+export default FileUpload;

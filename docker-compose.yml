@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  skipper-eur:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Build-time args (falls benötigt)
+        NODE_ENV: production
+
+    image: skipper-eur:latest
+    container_name: skipper-eur-app
+
+    ports:
+      - "3000:80"
+
+    environment:
+      # Supabase Credentials werden beim Build in die App eingebaut
+      # Diese müssen in .env vorhanden sein für den Build-Prozess
+      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
+      - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+    # Resource limits (optional, aber empfohlen)
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+    networks:
+      - skipper-network
+
+networks:
+  skipper-network:
+    driver: bridge

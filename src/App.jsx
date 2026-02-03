@@ -1,0 +1,51 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
+import { AuthProvider } from './context/AuthContext';
+import { AppProvider } from './context/AppContext';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import LoginPage from './pages/LoginPage';
+import Layout from './components/layout/Layout';
+import DashboardPage from './pages/DashboardPage';
+import IncomePage from './pages/IncomePage';
+import ExpensesPage from './pages/ExpensesPage';
+import CustomersPage from './pages/CustomersPage';
+import InvoicesPage from './pages/InvoicesPage';
+import SettingsPage from './pages/SettingsPage';
+import ExportPage from './pages/ExportPage';
+
+function App() {
+  return (
+    <ThemeProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <AppProvider>
+          <Routes>
+            {/* Public Route */}
+            <Route path="/login" element={<LoginPage />} />
+
+            {/* Protected Routes */}
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <Layout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<DashboardPage />} />
+              <Route path="income" element={<IncomePage />} />
+              <Route path="expenses" element={<ExpensesPage />} />
+              <Route path="customers" element={<CustomersPage />} />
+              <Route path="invoices" element={<InvoicesPage />} />
+              <Route path="settings" element={<SettingsPage />} />
+              <Route path="export" element={<ExportPage />} />
+            </Route>
+          </Routes>
+          </AppProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </ThemeProvider>
+  );
+}
+
+export default App;
