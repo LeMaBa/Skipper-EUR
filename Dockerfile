@@ -5,16 +5,24 @@ FROM node:25-alpine AS builder
 
 WORKDIR /app
 
+# Build arguments für Supabase
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+
+# ARGs als ENV setzen (Vite liest import.meta.env.VITE_*)
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+
 # Package files kopieren
 COPY package*.json ./
 
 # Dependencies installieren
-RUN npm ci --only=production=false
+RUN npm ci
 
 # Source code kopieren
 COPY . .
 
-# Production build erstellen
+# Production build erstellen (Vite verwendet die ARGs automatisch)
 RUN npm run build
 
 # Stage 2: Production

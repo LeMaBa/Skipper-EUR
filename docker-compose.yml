@@ -6,20 +6,15 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        # Build-time args (falls benötigt)
-        NODE_ENV: production
+        # Supabase Credentials werden beim Build in die App eingebaut
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
 
     image: skipper-eur:latest
     container_name: skipper-eur-app
 
     ports:
       - "3000:80"
-
-    environment:
-      # Supabase Credentials werden beim Build in die App eingebaut
-      # Diese müssen in .env vorhanden sein für den Build-Prozess
-      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
-      - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
 
     restart: unless-stopped
 
