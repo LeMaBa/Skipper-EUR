@@ -15,8 +15,8 @@ const CategorySummary = ({ expenses }) => {
   if (categorySums.length === 0) return null;
 
   return (
-    <div className="bg-white rounded-lg shadow p-5">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">Ausgaben nach Kategorie</h3>
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Ausgaben nach Kategorie</h3>
       <div className="space-y-3">
         {categorySums.map(({ category, sum }) => {
           const percentage = totalExpenses > 0 ? (sum / totalExpenses) * 100 : 0;
@@ -25,10 +25,10 @@ const CategorySummary = ({ expenses }) => {
           return (
             <div key={category}>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-medium text-gray-700">{category}</span>
-                <span className="text-sm font-semibold text-gray-900">{formatCurrency(sum)}</span>
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{category}</span>
+                <span className="text-sm font-semibold text-gray-900 dark:text-white">{formatCurrency(sum)}</span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                 <div
                   className="h-2 rounded-full transition-all"
                   style={{
@@ -37,7 +37,7 @@ const CategorySummary = ({ expenses }) => {
                   }}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">{percentage.toFixed(1)}% der Gesamtausgaben</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{percentage.toFixed(1)}% der Gesamtausgaben</p>
             </div>
           );
         })}
