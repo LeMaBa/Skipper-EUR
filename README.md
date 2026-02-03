@@ -34,6 +34,17 @@ Eine moderne Web-Applikation zur Verwaltung von Einnahmen, Ausgaben und Rechnung
 - **Filterfunktion** nach Kategorie und Beschreibung
 - **Ausgaben nach Kategorie** - Übersicht im Dashboard
 
+#### 📸 OCR Beleg-Erkennung
+- **Automatische Texterkennung** aus Kassenbon-Fotos
+- **KI-gestützte Datenextraktion** mit lokalem LLM (Ollama)
+- **Auto-Fill** von Formularfeldern:
+  - Datum
+  - Betrag
+  - Geschäft/Auftraggeber
+  - Kategorie (bei Ausgaben)
+- **Selbst-gehostet** - keine Cloud-Abhängigkeit
+- **Unterstützte Formate**: JPG, PNG
+
 #### 🧾 Rechnungsverwaltung
 - **Professionelle Rechnungen erstellen**
 - **Kundenverwaltung** integriert
@@ -139,6 +150,11 @@ Eine moderne Web-Applikation zur Verwaltung von Einnahmen, Ausgaben und Rechnung
 - **Foreign Key Constraints** für Datenintegrität
 - **Indizes** für Performance
 
+### OCR-Services (Docker)
+- **PaddleOCR** - Texterkennung aus Bildern
+- **Ollama** - Lokales LLM (Llama 3.2) für Datenextraktion
+- **OCR-API** - Node.js Service zur Orchestrierung
+
 ---
 
 ## 📦 Installation
@@ -197,6 +213,28 @@ npm run dev
 
 App läuft auf `http://localhost:5173`
 
+### 7. OCR-Services starten (optional)
+
+Für die automatische Beleg-Erkennung:
+
+```bash
+# OCR-Services starten
+docker-compose up -d paddleocr ollama ocr-api
+
+# Ollama Model herunterladen (einmalig, ca. 2 GB)
+docker exec skipper-ollama ollama pull llama3.2
+
+# Status prüfen
+curl http://localhost:3001/api/status
+```
+
+**Ressourcen-Anforderungen:**
+| Service | RAM | Funktion |
+|---------|-----|----------|
+| PaddleOCR | ~2 GB | Texterkennung |
+| Ollama | ~4 GB | LLM Datenextraktion |
+| OCR-API | ~256 MB | Orchestrierung |
+
 ---
 
 ## 🚀 Deployment
@@ -249,14 +287,22 @@ skipper-eur/
 │   │   ├── incomeService.js
 │   │   ├── invoiceService.js
 │   │   ├── invoicePdfService.js
+│   │   ├── ocrService.js   # OCR Integration
 │   │   ├── settingsService.js
 │   │   ├── statsService.js
 │   │   └── storageService.js
 │   ├── utils/              # Hilfsfunktionen
 │   ├── App.jsx             # Root Component
 │   └── main.jsx            # Entry Point
+├── ocr-service/            # OCR Backend (Docker)
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── index.js            # Express API
+│   └── prompts/
+│       └── extract-receipt.txt
 ├── supabase-migrations/    # SQL Migrationen
 ├── public/                 # Statische Assets
+├── docker-compose.yml      # Docker Services
 ├── .env                    # Environment Variables (nicht in Git!)
 ├── package.json
 ├── vite.config.js
@@ -446,6 +492,12 @@ A: Ja, über Settings → Manuelles Backup kannst du alle Daten als CSV/JSON exp
 ---
 
 ## 📝 Changelog
+
+### Version 2.1 (2026-02-03)
+- ✨ **OCR Beleg-Erkennung** - Automatische Datenextraktion aus Kassenbon-Fotos
+- ✨ PaddleOCR + Ollama Integration (selbst-gehostet)
+- ✨ "Scannen"-Button in Ausgaben- und Einnahmen-Formularen
+- ✨ Auto-Fill von Datum, Betrag, Beschreibung und Kategorie
 
 ### Version 2.0 (2026-02-03)
 - ✨ Individuelles Anschreiben für Rechnungen
