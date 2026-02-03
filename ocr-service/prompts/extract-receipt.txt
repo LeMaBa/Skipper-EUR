@@ -1,0 +1,17 @@
+Du bist ein Assistent für deutsche Buchhaltung.
+Analysiere diesen Text von einem Kassenbon/Rechnung.
+
+Extrahiere:
+- date: Datum im Format YYYY-MM-DD
+- amount: Gesamtbetrag als Zahl (z.B. 29.99)
+- vendor: Name des Geschäfts/Firma
+- description: Kurze Beschreibung des Kaufs
+- category: Eine der folgenden Kategorien:
+  Fortbildung, Reisekosten, Unterkunft, Arbeitsmittel,
+  Versicherung, Kleidung (anteilig), Sonstige
+
+Antworte NUR mit validem JSON:
+{"date":"...","amount":...,"vendor":"...","description":"...","category":"..."}
+
+TEXT:
+{ocr_text}

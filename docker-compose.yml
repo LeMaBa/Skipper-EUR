@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   skipper-eur:
     build:
@@ -38,6 +36,59 @@ services:
     networks:
       - skipper-network
 
+  # OCR Services
+  paddleocr:
+    image: blazordevlab/paddleocrapi:latest
+    container_name: skipper-paddleocr
+    ports:
+      - "8866:8000"
+    environment:
+      - TZ=Europe/Berlin
+      - OCR_LANGUAGE=german
+    networks:
+      - skipper-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: skipper-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - skipper-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  ocr-api:
+    build:
+      context: ./ocr-service
+      dockerfile: Dockerfile
+    container_name: skipper-ocr-api
+    ports:
+      - "3001:3001"
+    environment:
+      - PADDLEOCR_URL=http://paddleocr:8000
+      - OLLAMA_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3.2
+    depends_on:
+      - paddleocr
+      - ollama
+    networks:
+      - skipper-network
+    restart: unless-stopped
+
 networks:
   skipper-network:
     driver: bridge
+
+volumes:
+  ollama_data:

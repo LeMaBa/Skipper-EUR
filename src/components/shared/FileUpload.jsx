@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
-import { Upload, X, FileText, Image } from 'lucide-react';
+import { Upload, X, FileText, Image, Scan, Loader2 } from 'lucide-react';
 
-const FileUpload = ({ onFileSelect, currentFile, onRemove, accept = 'image/*,.pdf' }) => {
+const FileUpload = ({ onFileSelect, currentFile, onRemove, onOCR, isScanning = false, accept = 'image/*,.pdf' }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [preview, setPreview] = useState(null);
   const fileInputRef = useRef(null);
@@ -95,13 +95,36 @@ const FileUpload = ({ onFileSelect, currentFile, onRemove, accept = 'image/*,.pd
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleRemoveClick}
-            className="text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-          >
-            <X size={20} />
-          </button>
+          <div className="flex gap-2">
+            {onOCR && currentFile?.type?.startsWith('image/') && (
+              <button
+                type="button"
+                onClick={() => onOCR(currentFile)}
+                disabled={isScanning}
+                className="flex items-center gap-1 px-3 py-1.5 text-sm bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
+              >
+                {isScanning ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Scannt...</span>
+                  </>
+                ) : (
+                  <>
+                    <Scan size={16} />
+                    <span>Scannen</span>
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleRemoveClick}
+              disabled={isScanning}
+              className="text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
       </div>
     );

@@ -7,6 +7,7 @@ import FileUpload from '../shared/FileUpload'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { storageService } from '../../services/storageService'
+import { ocrService } from '../../services/ocrService'
 
 const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
   const { expenses, addExpense, updateExpense } = useApp()
@@ -23,6 +24,7 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
   const [errors, setErrors] = useState({})
   const [uploadedFile, setUploadedFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
+  const [isScanning, setIsScanning] = useState(false)
 
   useEffect(() => {
     if (initialData) {
@@ -157,6 +159,29 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
     setPreviewUrl(null)
   }
 
+  const handleScanReceipt = async (file) => {
+    setIsScanning(true)
+    try {
+      const result = await ocrService.extractFromImage(file)
+      if (result.success && result.data) {
+        setFormData(prev => ({
+          ...prev,
+          date: result.data.date || prev.date,
+          description: result.data.vendor || result.data.description || prev.description,
+          amount: result.data.amount || prev.amount,
+          category: result.data.category || prev.category
+        }))
+      } else {
+        alert('OCR-Erkennung fehlgeschlagen: ' + (result.error || 'Unbekannter Fehler'))
+      }
+    } catch (error) {
+      console.error('OCR Error:', error)
+      alert('Fehler bei der Beleg-Erkennung: ' + error.message)
+    } finally {
+      setIsScanning(false)
+    }
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {/* Datum */}
@@ -253,6 +278,8 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
           onFileSelect={handleFileSelect}
           currentFile={uploadedFile || (initialData?.file_name ? { name: initialData.file_name } : null)}
           onRemove={handleFileRemove}
+          onOCR={handleScanReceipt}
+          isScanning={isScanning}
           disabled={loading}
         />
       </div>
