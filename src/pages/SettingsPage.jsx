@@ -5,12 +5,14 @@ import EmailSettingsForm from '../components/email/EmailSettingsForm'
 import ImapSettingsForm from '../components/email/ImapSettingsForm'
 import DunningSettingsForm from '../components/dunning/DunningSettingsForm'
 import EInvoiceSettingsForm from '../components/einvoice/EInvoiceSettingsForm'
+import DataSettingsForm from '../components/settings/DataSettingsForm'
 
 const tabs = [
   { id: 'general', label: 'Allgemein', icon: Settings },
   { id: 'email', label: 'E-Mail', icon: Mail },
   { id: 'dunning', label: 'Mahnwesen', icon: AlertTriangle },
-  { id: 'einvoice', label: 'E-Rechnung', icon: FileCheck }
+  { id: 'einvoice', label: 'E-Rechnung', icon: FileCheck },
+    {id: 'dataSettings', label: 'Daten Einstellungen', icon: Settings }
 ]
 
 const SettingsPage = () => {
@@ -54,6 +56,7 @@ const SettingsPage = () => {
         )}
         {activeTab === 'dunning' && <DunningSettingsForm />}
         {activeTab === 'einvoice' && <EInvoiceSettingsForm />}
+          {activeTab === 'dataSettings' && <DataSettingsForm/>}
       </div>
     </div>
   )
