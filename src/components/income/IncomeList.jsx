@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Edit2, Trash2, FileText, Plus, Download, Receipt, Upload } from 'lucide-react'
+import SwipeableCard from '../shared/SwipeableCard'
 import { useNavigate } from 'react-router-dom'
 import { formatDate } from '../../utils/formatDate'
 import { formatCurrency } from '../../utils/formatCurrency'
@@ -13,6 +14,7 @@ import ConfirmDialog from '../shared/ConfirmDialog'
 import EmptyState from '../shared/EmptyState'
 import IncomeSummary from './IncomeSummary'
 import IncomeForm from './IncomeForm'
+import logger from '../../utils/logger'
 
 const IncomeList = () => {
   const { income, deleteIncome, loading, refreshData, settings } = useApp()
@@ -73,7 +75,7 @@ const IncomeList = () => {
       // Datei löschen falls vorhanden
       if (deletingItem.file_path) {
         await storageService.deleteFile(deletingItem.file_path).catch(err => {
-          console.warn('Could not delete file:', err)
+          logger.warn('Could not delete file:', err)
         })
       }
 
@@ -83,7 +85,7 @@ const IncomeList = () => {
       setDeletingId(null)
       setDeletingItem(null)
     } catch (error) {
-      console.error('Error deleting income:', error)
+      logger.error('Error deleting income:', error)
       alert('Fehler beim Löschen: ' + error.message)
     } finally {
       setIsDeleting(false)
@@ -96,7 +98,7 @@ const IncomeList = () => {
     try {
       await storageService.downloadFile(item.file_path, item.file_name || 'beleg')
     } catch (error) {
-      console.error('Error downloading file:', error)
+      logger.error('Error downloading file:', error)
       alert('Fehler beim Herunterladen der Datei')
     }
   }
@@ -124,7 +126,7 @@ const IncomeList = () => {
       // Alte Datei löschen falls vorhanden
       if (item.file_path) {
         await storageService.deleteFile(item.file_path).catch(err => {
-          console.warn('Could not delete old file:', err)
+          logger.warn('Could not delete old file:', err)
         })
       }
 
@@ -146,7 +148,7 @@ const IncomeList = () => {
 
       alert('Zahlungsnachweis erfolgreich hochgeladen')
     } catch (error) {
-      console.error('Error uploading proof:', error)
+      logger.error('Error uploading proof:', error)
       alert('Fehler beim Hochladen: ' + error.message)
     } finally {
       setUploadingProofFor(null)
@@ -161,7 +163,7 @@ const IncomeList = () => {
       // PDF öffnen
       await invoicePdfService.openInvoice(invoice, settings)
     } catch (error) {
-      console.error('Error opening invoice PDF:', error)
+      logger.error('Error opening invoice PDF:', error)
       alert('Fehler beim Öffnen der Rechnung: ' + error.message)
     }
   }
@@ -173,10 +175,11 @@ const IncomeList = () => {
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Einnahmen</h2>
         <button
           onClick={handleAdd}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors"
+          className="inline-flex items-center gap-2 p-2 md:px-4 md:py-2 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors"
+          title="Einnahme hinzufügen"
         >
           <Plus size={18} />
-          Einnahme hinzufügen
+          <span className="hidden md:inline">Einnahme hinzufügen</span>
         </button>
       </div>
 
@@ -212,7 +215,92 @@ const IncomeList = () => {
           }
         />
       ) : (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+        <>
+        {/* Mobile Card View */}
+        <div className="md:hidden space-y-3">
+          {filteredIncome.map((item) => (
+            <SwipeableCard
+              key={item.id}
+              onEdit={!item.invoice_id ? () => handleEdit(item) : undefined}
+              onDelete={!item.invoice_id ? () => handleDeleteClick(item) : undefined}
+              disabled={!!item.invoice_id}
+            >
+              <div className="flex items-start justify-between mb-1">
+                <span className="text-sm text-gray-500 dark:text-gray-400">{formatDate(item.date)}</span>
+                <span className="text-sm font-semibold text-success">{formatCurrency(item.amount)}</span>
+              </div>
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">{item.description}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{item.occasion}</p>
+              <div className="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+                {item.invoice_id && (
+                  <button
+                    onClick={() => handleOpenInvoicePDF(item.invoice_id)}
+                    className="inline-flex items-center gap-1 text-xs px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-full hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors"
+                    title="Rechnung als PDF öffnen"
+                  >
+                    <Receipt size={12} />
+                    Rechnung
+                  </button>
+                )}
+                {item.file_path && (
+                  <button
+                    onClick={() => handleFileDownload(item)}
+                    className="p-2 text-primary dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-300"
+                    title="Beleg herunterladen"
+                  >
+                    <Download size={18} />
+                  </button>
+                )}
+                {!item.file_path && item.invoice_id && (
+                  <div className="relative inline-block">
+                    <input
+                      type="file"
+                      onChange={(e) => handleProofUpload(item, e)}
+                      accept="image/jpeg,image/jpg,image/png,image/heic,application/pdf"
+                      className="hidden"
+                      id={`proof-upload-m-${item.id}`}
+                      disabled={uploadingProofFor === item.id}
+                    />
+                    <label
+                      htmlFor={`proof-upload-m-${item.id}`}
+                      className={`cursor-pointer inline-flex items-center gap-1 text-xs px-2 py-1 rounded ${
+                        uploadingProofFor === item.id
+                          ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600'
+                          : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 hover:bg-yellow-200 dark:hover:bg-yellow-900/50'
+                      } transition-colors`}
+                      title="Zahlungsnachweis hochladen"
+                    >
+                      <Upload size={14} />
+                      {uploadingProofFor === item.id ? 'Lädt...' : 'Beleg'}
+                    </label>
+                  </div>
+                )}
+                <div className="flex-1" />
+                {!item.invoice_id && (
+                  <>
+                    <button
+                      onClick={() => handleEdit(item)}
+                      className="p-2 text-gray-600 dark:text-gray-400 hover:text-primary dark:hover:text-blue-400 transition-colors"
+                      title="Bearbeiten"
+                    >
+                      <Edit2 size={18} />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteClick(item)}
+                      className="p-2 text-gray-600 dark:text-gray-400 hover:text-danger dark:hover:text-red-400 transition-colors"
+                      title="Löschen"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </>
+                )}
+              </div>
+            </SwipeableCard>
+          ))}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
@@ -265,7 +353,6 @@ const IncomeList = () => {
                           <Download size={18} />
                         </button>
                       ) : item.invoice_id ? (
-                        // Rechnungs-Einnahme ohne Beleg: Upload-Button
                         <div className="relative inline-block">
                           <input
                             type="file"
@@ -289,7 +376,6 @@ const IncomeList = () => {
                           </label>
                         </div>
                       ) : (
-                        // Manuelle Einnahme ohne Beleg
                         <span className="text-gray-300 dark:text-gray-600">
                           <FileText size={18} />
                         </span>
@@ -340,6 +426,7 @@ const IncomeList = () => {
             </table>
           </div>
         </div>
+        </>
       )}
 
       {/* Form Modal */}

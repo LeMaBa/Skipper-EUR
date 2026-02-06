@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Clock, User, FileText, Edit, Send, CheckCircle, XCircle, AlertTriangle } from 'lucide-react'
 import { auditService } from '../../services/auditService'
 import { formatDate } from '../../utils/formatDate'
+import logger from '../../utils/logger'
 
 const actionIcons = {
   created: FileText,
@@ -11,7 +12,8 @@ const actionIcons = {
   sent: Send,
   paid: CheckCircle,
   cancelled: XCircle,
-  delete_attempted: AlertTriangle
+  delete_attempted: AlertTriangle,
+  dunning_sent: AlertTriangle
 }
 
 const actionLabels = {
@@ -22,7 +24,8 @@ const actionLabels = {
   sent: 'Versendet',
   paid: 'Als bezahlt markiert',
   cancelled: 'Storniert',
-  delete_attempted: 'Löschversuch'
+  delete_attempted: 'Löschversuch',
+  dunning_sent: 'Mahnung versendet'
 }
 
 const actionColors = {
@@ -33,7 +36,8 @@ const actionColors = {
   sent: 'text-indigo-600 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-900/30',
   paid: 'text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30',
   cancelled: 'text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30',
-  delete_attempted: 'text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30'
+  delete_attempted: 'text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30',
+  dunning_sent: 'text-orange-600 dark:text-orange-400 bg-orange-100 dark:bg-orange-900/30'
 }
 
 const InvoiceAuditTrail = ({ invoiceId }) => {
@@ -52,7 +56,7 @@ const InvoiceAuditTrail = ({ invoiceId }) => {
       const data = await auditService.getInvoiceAuditLog(invoiceId)
       setAuditLog(data)
     } catch (err) {
-      console.error('Error loading audit log:', err)
+      logger.error('Error loading audit log:', err)
       setError('Änderungshistorie konnte nicht geladen werden')
     } finally {
       setLoading(false)

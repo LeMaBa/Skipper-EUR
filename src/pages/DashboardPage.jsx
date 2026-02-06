@@ -4,6 +4,9 @@ import StatsGrid from '../components/dashboard/StatsGrid';
 import CategoryPieChart from '../components/dashboard/CategoryPieChart';
 import MonthlyBarChart from '../components/dashboard/MonthlyBarChart';
 import QuickActions from '../components/dashboard/QuickActions';
+import RevenueChart from '../components/dashboard/RevenueChart';
+import CashflowForecast from '../components/dashboard/CashflowForecast';
+import TopCustomers from '../components/dashboard/TopCustomers';
 
 const DashboardPage = () => {
   const { isLoading, refreshData } = useApp();
@@ -34,10 +37,19 @@ const DashboardPage = () => {
       {/* Quick Actions */}
       <QuickActions />
 
-      {/* Charts */}
+      {/* Kumulierter Umsatz & Gewinn */}
+      <RevenueChart />
+
+      {/* Monatlicher Verlauf + Ausgaben nach Kategorie */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <CategoryPieChart />
         <MonthlyBarChart />
+        <CategoryPieChart />
+      </div>
+
+      {/* Cashflow-Prognose + Top Kunden */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <CashflowForecast />
+        <TopCustomers />
       </div>
     </div>
   );

@@ -7,6 +7,11 @@ services:
         # Supabase Credentials werden beim Build in die App eingebaut
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
         VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+        # PDF Service Feature Flags
+        VITE_USE_BACKEND_PDF: ${VITE_USE_BACKEND_PDF}
+        VITE_PDF_SERVICE_URL: ${VITE_PDF_SERVICE_URL}
+        # Email Service
+        VITE_EMAIL_SERVICE_URL: ${VITE_EMAIL_SERVICE_URL}
 
     image: skipper-eur:latest
     container_name: skipper-eur-app
@@ -17,7 +22,7 @@ services:
     restart: unless-stopped
 
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
       interval: 30s
       timeout: 3s
       retries: 3
@@ -85,6 +90,44 @@ services:
     networks:
       - skipper-network
     restart: unless-stopped
+
+  pdf-service:
+    build:
+      context: ./pdf-service
+      dockerfile: Dockerfile
+    container_name: skipper-pdf-service
+    ports:
+      - "3002:3002"
+    environment:
+      - SUPABASE_URL=${VITE_SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+    networks:
+      - skipper-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  email-service:
+    build:
+      context: ./email-service
+      dockerfile: Dockerfile
+    container_name: skipper-email-service
+    ports:
+      - "3003:3003"
+    environment:
+      - SUPABASE_URL=${VITE_SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - ENCRYPTION_KEY=${EMAIL_ENCRYPTION_KEY}
+      - PDF_SERVICE_URL=http://pdf-service:3002
+    networks:
+      - skipper-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
 networks:
   skipper-network:

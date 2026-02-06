@@ -5,6 +5,7 @@ import { storageService } from '../../services/storageService';
 import { ocrService } from '../../services/ocrService';
 import CurrencyInput from '../shared/CurrencyInput';
 import FileUpload from '../shared/FileUpload';
+import logger from '../../utils/logger';
 
 const IncomeForm = ({ initialData, onSubmit, onCancel }) => {
   const { addIncome, updateIncome } = useApp();
@@ -116,7 +117,7 @@ const IncomeForm = ({ initialData, onSubmit, onCancel }) => {
         onSubmit(result);
       }
     } catch (error) {
-      console.error('Error saving income:', error);
+      logger.error('Error saving income:', error);
       alert('Fehler beim Speichern: ' + error.message);
     } finally {
       setLoading(false);
@@ -148,7 +149,7 @@ const IncomeForm = ({ initialData, onSubmit, onCancel }) => {
         alert('OCR-Erkennung fehlgeschlagen: ' + (result.error || 'Unbekannter Fehler'));
       }
     } catch (error) {
-      console.error('OCR Error:', error);
+      logger.error('OCR Error:', error);
       alert('Fehler bei der Beleg-Erkennung: ' + error.message);
     } finally {
       setIsScanning(false);

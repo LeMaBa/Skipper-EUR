@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useApp } from '../../context/AppContext'
-import { Save, Database, Trash2, Download, Info } from 'lucide-react'
+import { Save, Database, Trash2, Download, Info, CheckCircle } from 'lucide-react'
 import { loadSampleData, clearAllData } from '../../utils/sampleData'
 import { exportAllData } from '../../services/exportService'
+import logger from '../../utils/logger'
 
 const SettingsForm = () => {
   const { settings, updateSettings, income, expenses } = useApp()
@@ -56,7 +57,7 @@ const SettingsForm = () => {
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch (error) {
-      console.error('Error saving settings:', error)
+      logger.error('Error saving settings:', error)
       alert('Fehler beim Speichern: ' + error.message)
     }
   }
@@ -71,7 +72,7 @@ const SettingsForm = () => {
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch (error) {
-      console.error('Error updating year:', error)
+      logger.error('Error updating year:', error)
       alert('Fehler beim Ändern des Jahres: ' + error.message)
     }
   }
@@ -81,7 +82,7 @@ const SettingsForm = () => {
       const result = exportAllData(income, expenses, settings)
       alert(result.message)
     } catch (error) {
-      console.error('Backup error:', error)
+      logger.error('Backup error:', error)
       alert('Fehler beim Backup: ' + error.message)
     }
   }
@@ -458,8 +459,9 @@ const SettingsForm = () => {
         </button>
 
         {saved && (
-          <span className="text-sm text-success font-medium">
-            ✓ Erfolgreich gespeichert
+          <span className="text-sm text-green-600 dark:text-green-400 font-medium flex items-center gap-1">
+            <CheckCircle size={16} />
+            Erfolgreich gespeichert
           </span>
         )}
       </div>

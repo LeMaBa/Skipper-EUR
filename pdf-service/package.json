@@ -1,0 +1,29 @@
+{
+  "name": "pdf-service",
+  "version": "1.0.0",
+  "description": "PDF generation service for Skipper-EUR invoices",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "fast-xml-parser": "^5.3.4",
+    "handlebars": "^4.7.8",
+    "multer": "^2.0.2",
+    "pdf-lib": "^1.17.1",
+    "puppeteer": "^24.37.2"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^6.3.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

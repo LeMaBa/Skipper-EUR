@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Save, X } from 'lucide-react'
+import logger from '../../utils/logger'
 
 const CustomerForm = ({ initialData, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
@@ -12,6 +13,7 @@ const CustomerForm = ({ initialData, onSubmit, onCancel }) => {
     postal_code: '',
     country: 'Deutschland',
     tax_number: '',
+    ust_id: '',
     notes: ''
   })
   const [errors, setErrors] = useState({})
@@ -29,6 +31,7 @@ const CustomerForm = ({ initialData, onSubmit, onCancel }) => {
         postal_code: initialData.postal_code || '',
         country: initialData.country || 'Deutschland',
         tax_number: initialData.tax_number || '',
+        ust_id: initialData.ust_id || '',
         notes: initialData.notes || ''
       })
     }
@@ -57,7 +60,7 @@ const CustomerForm = ({ initialData, onSubmit, onCancel }) => {
     try {
       await onSubmit(formData)
     } catch (error) {
-      console.error('Error saving customer:', error)
+      logger.error('Error saving customer:', error)
       alert('Fehler beim Speichern: ' + error.message)
     } finally {
       setLoading(false)
@@ -218,17 +221,35 @@ const CustomerForm = ({ initialData, onSubmit, onCancel }) => {
       <div className="bg-white dark:bg-gray-800 rounded-lg p-6 space-y-4">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Weitere Informationen</h3>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Steuernummer
-          </label>
-          <input
-            type="text"
-            value={formData.tax_number}
-            onChange={(e) => setFormData({ ...formData, tax_number: e.target.value })}
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-            placeholder="12/345/67890"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Steuernummer
+            </label>
+            <input
+              type="text"
+              value={formData.tax_number}
+              onChange={(e) => setFormData({ ...formData, tax_number: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              placeholder="12/345/67890"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              USt-IdNr.
+            </label>
+            <input
+              type="text"
+              value={formData.ust_id}
+              onChange={(e) => setFormData({ ...formData, ust_id: e.target.value })}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              placeholder="DE123456789"
+            />
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Fuer E-Rechnungen (ZUGFeRD/XRechnung)
+            </p>
+          </div>
         </div>
 
         <div>

@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react'
-import { Save, X, Plus, Trash2 } from 'lucide-react'
+import { Save, X, Plus, Trash2, FileText } from 'lucide-react'
 import { customerService } from '../../services/customerService'
+import { templateService } from '../../services/templateService'
+import { settingsService } from '../../services/settingsService'
 import { formatCurrency } from '../../utils/formatCurrency'
+import logger from '../../utils/logger'
 
 const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
   const [customers, setCustomers] = useState([])
+  const [templates, setTemplates] = useState([])
   const [formData, setFormData] = useState({
     customer_id: '',
     invoice_date: new Date().toISOString().split('T')[0],
@@ -13,16 +17,23 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
     tax_rate: 0,
     greeting: '',
     notes: '',
-    terms: 'Zahlbar innerhalb von 14 Tagen ohne Abzug.'
+    terms: 'Zahlbar innerhalb von 14 Tagen ohne Abzug.',
+    template_id: '',
+    e_invoice_format: '',
+    buyer_reference: '',
+    leitweg_id: ''
   })
   const [items, setItems] = useState([
     { description: '', quantity: 1, unit_price: 0 }
   ])
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  const [eInvoiceDefault, setEInvoiceDefault] = useState(false)
 
   useEffect(() => {
     loadCustomers()
+    loadTemplates()
+    loadEInvoiceDefault()
   }, [])
 
   useEffect(() => {
@@ -35,7 +46,11 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
         tax_rate: initialData.tax_rate || 0,
         greeting: initialData.greeting || '',
         notes: initialData.notes || '',
-        terms: initialData.terms || 'Zahlbar innerhalb von 14 Tagen ohne Abzug.'
+        terms: initialData.terms || 'Zahlbar innerhalb von 14 Tagen ohne Abzug.',
+        template_id: initialData.template_id || '',
+        e_invoice_format: initialData.e_invoice_format || '',
+        buyer_reference: initialData.buyer_reference || '',
+        leitweg_id: initialData.leitweg_id || ''
       })
       if (initialData.items && initialData.items.length > 0) {
         setItems(initialData.items.map(item => ({
@@ -52,7 +67,38 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
       const data = await customerService.getAll()
       setCustomers(data)
     } catch (error) {
-      console.error('Error loading customers:', error)
+      logger.error('Error loading customers:', error)
+    }
+  }
+
+  const loadTemplates = async () => {
+    try {
+      const data = await templateService.getAll()
+      setTemplates(data)
+      // Wenn kein Template ausgewählt und ein Default existiert, dieses setzen
+      if (!formData.template_id) {
+        const defaultTemplate = data.find(t => t.is_default)
+        if (defaultTemplate) {
+          setFormData(prev => ({ ...prev, template_id: defaultTemplate.id }))
+        }
+      }
+    } catch (error) {
+      logger.error('Error loading templates:', error)
+    }
+  }
+
+  const loadEInvoiceDefault = async () => {
+    try {
+      const settings = await settingsService.get()
+      if (settings?.e_invoice_enabled) {
+        setEInvoiceDefault(true)
+        // Nur bei neuer Rechnung den Default setzen
+        if (!initialData) {
+          setFormData(prev => ({ ...prev, e_invoice_format: 'zugferd' }))
+        }
+      }
+    } catch (error) {
+      logger.error('Error loading e-invoice settings:', error)
     }
   }
 
@@ -117,6 +163,10 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
     try {
       const invoiceData = {
         ...formData,
+        template_id: formData.template_id || null,
+        e_invoice_format: formData.e_invoice_format || null,
+        buyer_reference: formData.buyer_reference || null,
+        leitweg_id: formData.leitweg_id || null,
         subtotal: calculateSubtotal(),
         tax_amount: calculateTax(),
         total_amount: calculateTotal()
@@ -124,7 +174,7 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
 
       await onSubmit(invoiceData, items)
     } catch (error) {
-      console.error('Error saving invoice:', error)
+      logger.error('Error saving invoice:', error)
       alert('Fehler beim Speichern: ' + error.message)
     } finally {
       setLoading(false)
@@ -215,6 +265,27 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
               0% für Kleinunternehmer, 19% regulär
             </p>
           </div>
+
+          {/* Template */}
+          {templates.length > 0 && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                PDF-Template
+              </label>
+              <select
+                value={formData.template_id}
+                onChange={(e) => setFormData({ ...formData, template_id: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              >
+                <option value="">Standard-Template</option>
+                {templates.map(template => (
+                  <option key={template.id} value={template.id}>
+                    {template.name} {template.is_default && '(Standard)'}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       </div>
 
@@ -387,6 +458,89 @@ const InvoiceForm = ({ initialData, onSubmit, onCancel }) => {
           />
         </div>
       </div>
+
+      {/* E-Rechnung */}
+      <details className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700" open={!!formData.e_invoice_format}>
+        <summary className="p-6 cursor-pointer select-none">
+          <span className="inline-flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
+            <FileText size={20} />
+            E-Rechnung (optional)
+          </span>
+          {formData.e_invoice_format && (
+            <span className="ml-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400">
+              {formData.e_invoice_format === 'zugferd' ? 'ZUGFeRD' : 'XRechnung'}
+            </span>
+          )}
+        </summary>
+        <div className="px-6 pb-6 space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* E-Rechnung Format */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Format
+              </label>
+              <select
+                value={formData.e_invoice_format}
+                onChange={(e) => setFormData({ ...formData, e_invoice_format: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              >
+                <option value="">Standard-PDF (keine E-Rechnung)</option>
+                <option value="zugferd">ZUGFeRD (PDF mit eingebettetem XML)</option>
+                <option value="xrechnung">XRechnung (nur XML)</option>
+              </select>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                ZUGFeRD: Hybrid-PDF das auch ohne E-Rechnungs-Software lesbar ist
+              </p>
+            </div>
+
+            {/* Bestellnummer (BT-13) */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Bestellnummer des Kunden
+              </label>
+              <input
+                type="text"
+                value={formData.buyer_reference}
+                onChange={(e) => setFormData({ ...formData, buyer_reference: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                placeholder="PO-2026-001"
+              />
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                BT-13: Bestellreferenz des Kaeufers (optional)
+              </p>
+            </div>
+          </div>
+
+          {/* Leitweg-ID (BT-10, nur bei XRechnung/B2G) */}
+          {formData.e_invoice_format === 'xrechnung' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Leitweg-ID
+              </label>
+              <input
+                type="text"
+                value={formData.leitweg_id}
+                onChange={(e) => setFormData({ ...formData, leitweg_id: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                placeholder="04011000-1234512345-06"
+              />
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                BT-10: Pflicht bei Rechnungen an Behoerden (B2G)
+              </p>
+            </div>
+          )}
+
+          {formData.e_invoice_format && (
+            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+              <p className="text-xs text-blue-700 dark:text-blue-400">
+                {formData.e_invoice_format === 'zugferd'
+                  ? 'Das PDF wird als ZUGFeRD/Factur-X (BASIC-Profil) erzeugt: PDF/A-3b mit eingebettetem factur-x.xml. Der Empfaenger sieht ein normales PDF und kann die maschinenlesbaren Daten automatisch verarbeiten.'
+                  : 'Es wird ein reines XML im XRechnung-Format erzeugt. Dieses Format wird von deutschen Behoerden (B2G) benoetigt.'}
+              </p>
+            </div>
+          )}
+        </div>
+      </details>
 
       {/* Actions */}
       <div className="flex items-center gap-3">

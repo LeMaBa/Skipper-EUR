@@ -28,6 +28,13 @@ build
 # OS
 .DS_Store
 Thumbs.db
+nul
+
+# Claude
+.claude
+
+# Backup files
+*.backup.*
 
 # Testing
 coverage

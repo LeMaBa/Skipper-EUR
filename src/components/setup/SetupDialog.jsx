@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Save, X, Rocket } from 'lucide-react'
 import Modal from '../shared/Modal'
+import logger from '../../utils/logger'
 
 const SetupDialog = ({ isOpen, onComplete }) => {
   const [formData, setFormData] = useState({
@@ -24,7 +25,7 @@ const SetupDialog = ({ isOpen, onComplete }) => {
     try {
       await onComplete(formData, false) // false = nicht übersprungen
     } catch (error) {
-      console.error('Error saving setup:', error)
+      logger.error('Error saving setup:', error)
       alert('Fehler beim Speichern: ' + error.message)
     } finally {
       setLoading(false)

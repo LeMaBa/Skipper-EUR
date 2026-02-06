@@ -3,6 +3,7 @@ import { Download, FileSpreadsheet, FileText } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { exportToCSV, exportToExcel, exportToPDF } from '../../services/exportService'
 import { statsService } from '../../services/statsService'
+import logger from '../../utils/logger'
 
 const ExportOptions = () => {
   const { income, expenses, settings } = useApp()
@@ -22,7 +23,7 @@ const ExportOptions = () => {
       const stats = await statsService.getSummary(settings.year)
       await exportToPDF(income, expenses, settings, stats)
     } catch (error) {
-      console.error('PDF Export Error:', error)
+      logger.error('PDF Export Error:', error)
       alert('Fehler beim PDF-Export: ' + error.message)
     } finally {
       setLoadingPDF(false)

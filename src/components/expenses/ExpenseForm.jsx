@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Info } from 'lucide-react'
 import { formatDateForInput } from '../../utils/formatDate'
 import { generateReceiptNo } from '../../utils/generateReceiptNo'
 import CurrencyInput from '../shared/CurrencyInput'
@@ -8,6 +8,7 @@ import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { storageService } from '../../services/storageService'
 import { ocrService } from '../../services/ocrService'
+import logger from '../../utils/logger'
 
 // Standard-Farben für neue Kategorien
 const DEFAULT_COLORS = [
@@ -34,8 +35,11 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
   const [showNewCategory, setShowNewCategory] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState('')
 
+  const isImport = initialData && !initialData.id
+
   useEffect(() => {
-    if (initialData) {
+    if (initialData?.id) {
+      // Bearbeiten: bestehende Ausgabe
       setFormData({
         date: formatDateForInput(initialData.date),
         description: initialData.description || '',
@@ -49,11 +53,26 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
         storageService.getFileUrl(initialData.file_path).then(url => {
           setPreviewUrl(url)
         }).catch(err => {
-          console.error('Error loading file preview:', err)
+          logger.error('Error loading file preview:', err)
         })
       }
+    } else if (initialData && !initialData.id) {
+      // Import: Daten vorausfüllen (neuer Eintrag)
+      setFormData({
+        date: initialData.date || '',
+        description: initialData.description || '',
+        category: initialData.category || '',
+        receipt_no: initialData.receipt_no || '',
+        amount: initialData.amount || 0
+      })
+
+      // Importierte Datei als Upload setzen
+      if (initialData._importedFile) {
+        setUploadedFile(initialData._importedFile)
+        setPreviewUrl(URL.createObjectURL(initialData._importedFile))
+      }
     } else {
-      // Auto-generate receipt number for new expenses
+      // Neu: Auto-generate receipt number
       setFormData(prev => ({
         ...prev,
         receipt_no: generateReceiptNo(expenses)
@@ -98,7 +117,7 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
     try {
       let result
 
-      if (initialData) {
+      if (initialData?.id) {
         // Update existing expense
         result = await updateExpense(initialData.id, formData)
 
@@ -107,7 +126,7 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
           // Alte Datei löschen falls vorhanden
           if (initialData.file_path) {
             await storageService.deleteFile(initialData.file_path).catch(err => {
-              console.warn('Could not delete old file:', err)
+              logger.warn('Could not delete old file:', err)
             })
           }
 
@@ -146,7 +165,7 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
 
       onSubmit(result)
     } catch (error) {
-      console.error('Error saving expense:', error)
+      logger.error('Error saving expense:', error)
       alert('Fehler beim Speichern der Ausgabe: ' + error.message)
     } finally {
       setLoading(false)
@@ -187,7 +206,7 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
         alert('OCR-Erkennung fehlgeschlagen: ' + (result.error || 'Unbekannter Fehler'))
       }
     } catch (error) {
-      console.error('OCR Error:', error)
+      logger.error('OCR Error:', error)
       alert('Fehler bei der Beleg-Erkennung: ' + error.message)
     } finally {
       setIsScanning(false)
@@ -223,13 +242,23 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
       setNewCategoryName('')
       setShowNewCategory(false)
     } catch (error) {
-      console.error('Error creating category:', error)
+      logger.error('Error creating category:', error)
       alert('Fehler beim Erstellen der Kategorie: ' + error.message)
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Import-Banner */}
+      {isImport && (
+        <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+          <Info className="text-blue-500 flex-shrink-0 mt-0.5" size={16} />
+          <p className="text-sm text-blue-700 dark:text-blue-400">
+            Daten aus E-Rechnung erkannt — bitte prüfen und Kategorie wählen.
+          </p>
+        </div>
+      )}
+
       {/* Datum */}
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -386,7 +415,7 @@ const ExpenseForm = ({ initialData, onSubmit, onCancel }) => {
           disabled={loading}
           className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
         >
-          {loading ? 'Speichert...' : (initialData ? 'Aktualisieren' : 'Erstellen')}
+          {loading ? 'Speichert...' : (initialData?.id ? 'Aktualisieren' : 'Erstellen')}
         </button>
       </div>
     </form>
