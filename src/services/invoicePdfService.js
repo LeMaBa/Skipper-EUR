@@ -5,6 +5,7 @@ import { formatCurrency } from '../utils/formatCurrency'
 import { supabase } from '../lib/supabaseClient'
 import { pdfService } from './pdfService'
 import { templateService } from './templateService'
+import logger from '../utils/logger'
 
 // Feature-Flag für Backend-PDF-Generierung
 const USE_BACKEND_PDF = import.meta.env.VITE_USE_BACKEND_PDF === 'true'
@@ -21,19 +22,13 @@ export const invoicePdfService = {
    * Generiert eine Rechnung als PDF
    */
   generateInvoice(invoice, settings) {
-    console.log('🔧 generateInvoice called')
-    console.log('📦 Invoice:', invoice)
-    console.log('📦 Settings:', settings)
+    logger.debug('generateInvoice called', { invoiceNumber: invoice.invoice_number })
 
     const customer = invoice.customer || {}
     const items = Array.isArray(invoice.items) ? invoice.items : []
 
-    console.log('👤 Customer:', customer)
-    console.log('📋 Items count:', items.length)
-    console.log('📋 Items:', items)
-
     if (items.length === 0) {
-      console.warn('⚠️ No items found in invoice!')
+      logger.warn('No items found in invoice', invoice.invoice_number)
     }
 
     const docDefinition = {
@@ -452,7 +447,7 @@ export const invoicePdfService = {
    * PDF in Supabase Storage speichern (für versendete Rechnungen)
    */
   async savePdfToStorage(invoice, settings) {
-    console.log('📝 savePdfToStorage called for invoice:', invoice.invoice_number)
+    logger.debug('savePdfToStorage called for invoice:', invoice.invoice_number)
 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('Not authenticated')
@@ -461,7 +456,7 @@ export const invoicePdfService = {
       // Versuche zuerst das Backend (Server-seitige Archivierung)
       if (USE_BACKEND_PDF) {
         try {
-          console.log('🎨 Archiving PDF via backend service...')
+          logger.debug('Archiving PDF via backend service...')
 
           // Template laden falls vorhanden
           let template = null
@@ -488,17 +483,18 @@ export const invoicePdfService = {
           }
 
           // Backend macht alles: PDF generieren + Upload + DB Update
-          const pdfPath = await pdfService.archivePdf(invoice, settings, user.id, template, styleSettings)
-          console.log('✅ PDF archived via backend:', pdfPath)
+          const eInvoiceFormat = invoice.e_invoice_format === 'zugferd' ? 'zugferd' : null
+          const pdfPath = await pdfService.archivePdf(invoice, settings, user.id, template, styleSettings, eInvoiceFormat)
+          logger.info('PDF archived via backend:', pdfPath)
           return pdfPath
 
         } catch (backendError) {
-          console.warn('⚠️ Backend archiving failed, falling back to client-side:', backendError.message)
+          logger.warn('Backend archiving failed, falling back to client-side:', backendError.message)
         }
       }
 
       // Fallback: Client-seitige Archivierung mit pdfMake
-      console.log('🎨 Generating PDF via pdfMake (fallback)...')
+      logger.debug('Generating PDF via pdfMake (fallback)...')
       const pdf = this.generateInvoice(invoice, settings)
 
       const dataUrl = await new Promise((resolve, reject) => {
@@ -528,7 +524,7 @@ export const invoicePdfService = {
       const filename = `${invoice.invoice_number.replace(/\//g, '-')}.pdf`
       const filePath = `${user.id}/invoices/${filename}`
 
-      console.log('📤 Uploading to storage:', filePath)
+      logger.debug('Uploading to storage:', filePath)
 
       const { error: uploadError } = await supabase.storage
         .from('receipts')
@@ -549,11 +545,11 @@ export const invoicePdfService = {
 
       if (dbError) throw dbError
 
-      console.log('✅ PDF archived via fallback')
+      logger.info('PDF archived via fallback')
       return filePath
 
     } catch (error) {
-      console.error('❌ PDF archiving error:', error)
+      logger.error('PDF archiving error:', error)
       throw error
     }
   },
@@ -606,10 +602,11 @@ export const invoicePdfService = {
           }
         }
 
-        await pdfService.downloadPdf(invoice, settings, template, styleSettings)
+        const eInvoiceFormat = invoice.e_invoice_format === 'zugferd' ? 'zugferd' : null
+        await pdfService.downloadPdf(invoice, settings, template, styleSettings, eInvoiceFormat)
         return
       } catch (error) {
-        console.warn('Backend PDF failed, falling back to pdfMake:', error)
+        logger.warn('Backend PDF failed, falling back to pdfMake:', error)
         // Fallback zu pdfMake
       }
     }
@@ -653,10 +650,11 @@ export const invoicePdfService = {
           }
         }
 
-        await pdfService.openPdf(invoice, settings, template, styleSettings)
+        const eInvoiceFormat = invoice.e_invoice_format === 'zugferd' ? 'zugferd' : null
+        await pdfService.openPdf(invoice, settings, template, styleSettings, eInvoiceFormat)
         return
       } catch (error) {
-        console.warn('Backend PDF failed, falling back to pdfMake:', error)
+        logger.warn('Backend PDF failed, falling back to pdfMake:', error)
         // Fallback zu pdfMake
       }
     }

@@ -21,6 +21,10 @@ app.get('/health', (req, res) => {
 // PDF Routes
 app.use('/api/pdf', pdfRoutes);
 
+// E-Invoice Routes
+const einvoiceRoutes = require('./src/routes/einvoice');
+app.use('/api/einvoice', einvoiceRoutes);
+
 // Error Handler
 app.use((err, req, res, next) => {
   console.error('Error:', err);

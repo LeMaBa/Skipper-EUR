@@ -6,6 +6,7 @@ import { settingsService } from '../services/settingsService';
 import { statsService } from '../services/statsService';
 import { categoryService } from '../services/categoryService';
 import SetupDialog from '../components/setup/SetupDialog';
+import logger from '../utils/logger';
 
 const AppContext = createContext();
 
@@ -90,7 +91,7 @@ export const AppProvider = ({ children }) => {
       setExpenses(expensesData);
       setCategories(categoriesData);
     } catch (err) {
-      console.error('Error loading data:', err);
+      logger.error('Error loading data:', err);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -113,7 +114,7 @@ export const AppProvider = ({ children }) => {
       setIncome(incomeData);
       setExpenses(expensesData);
     } catch (err) {
-      console.error('Error loading year data:', err);
+      logger.error('Error loading year data:', err);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -127,7 +128,7 @@ export const AppProvider = ({ children }) => {
       setIncome(prev => [newIncome, ...prev]);
       return newIncome;
     } catch (err) {
-      console.error('Error adding income:', err);
+      logger.error('Error adding income:', err);
       throw err;
     }
   };
@@ -138,7 +139,7 @@ export const AppProvider = ({ children }) => {
       setIncome(prev => prev.map(item => item.id === id ? updated : item));
       return updated;
     } catch (err) {
-      console.error('Error updating income:', err);
+      logger.error('Error updating income:', err);
       throw err;
     }
   };
@@ -148,7 +149,7 @@ export const AppProvider = ({ children }) => {
       await incomeService.delete(id);
       setIncome(prev => prev.filter(item => item.id !== id));
     } catch (err) {
-      console.error('Error deleting income:', err);
+      logger.error('Error deleting income:', err);
       throw err;
     }
   };
@@ -160,7 +161,7 @@ export const AppProvider = ({ children }) => {
       setExpenses(prev => [newExpense, ...prev]);
       return newExpense;
     } catch (err) {
-      console.error('Error adding expense:', err);
+      logger.error('Error adding expense:', err);
       throw err;
     }
   };
@@ -171,7 +172,7 @@ export const AppProvider = ({ children }) => {
       setExpenses(prev => prev.map(item => item.id === id ? updated : item));
       return updated;
     } catch (err) {
-      console.error('Error updating expense:', err);
+      logger.error('Error updating expense:', err);
       throw err;
     }
   };
@@ -181,7 +182,7 @@ export const AppProvider = ({ children }) => {
       await expenseService.delete(id);
       setExpenses(prev => prev.filter(item => item.id !== id));
     } catch (err) {
-      console.error('Error deleting expense:', err);
+      logger.error('Error deleting expense:', err);
       throw err;
     }
   };
@@ -193,7 +194,7 @@ export const AppProvider = ({ children }) => {
       setCategories(prev => [...prev, newCategory].sort((a, b) => a.sort_order - b.sort_order));
       return newCategory;
     } catch (err) {
-      console.error('Error adding category:', err);
+      logger.error('Error adding category:', err);
       throw err;
     }
   };
@@ -204,7 +205,7 @@ export const AppProvider = ({ children }) => {
       setCategories(prev => prev.map(item => item.id === id ? updated : item));
       return updated;
     } catch (err) {
-      console.error('Error updating category:', err);
+      logger.error('Error updating category:', err);
       throw err;
     }
   };
@@ -214,7 +215,7 @@ export const AppProvider = ({ children }) => {
       await categoryService.delete(id);
       setCategories(prev => prev.filter(item => item.id !== id));
     } catch (err) {
-      console.error('Error deleting category:', err);
+      logger.error('Error deleting category:', err);
       throw err;
     }
   };
@@ -226,7 +227,7 @@ export const AppProvider = ({ children }) => {
       setSettings(updated);
       return updated;
     } catch (err) {
-      console.error('Error updating settings:', err);
+      logger.error('Error updating settings:', err);
       throw err;
     }
   };
@@ -246,10 +247,10 @@ export const AppProvider = ({ children }) => {
 
       if (!skipped) {
         // Success-Nachricht nur wenn nicht übersprungen
-        console.log('✅ Setup erfolgreich abgeschlossen');
+        logger.info('Setup erfolgreich abgeschlossen');
       }
     } catch (err) {
-      console.error('Error completing setup:', err);
+      logger.error('Error completing setup:', err);
       throw err;
     }
   };
@@ -272,7 +273,7 @@ export const AppProvider = ({ children }) => {
     try {
       return await statsService.getSummary(settings.year);
     } catch (err) {
-      console.error('Error getting stats:', err);
+      logger.error('Error getting stats:', err);
       // Fallback zu lokalen Berechnungen
       return {
         income: getTotalIncome(),

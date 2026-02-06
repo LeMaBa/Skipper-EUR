@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{dunning_label}} - Rechnung {{invoice_number}}</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .header {
+      border-bottom: 2px solid #2563eb;
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+    .company-name {
+      font-size: 24px;
+      font-weight: bold;
+      color: #2563eb;
+      margin: 0;
+    }
+    .dunning-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 8px;
+    }
+    .dunning-badge-1 {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+    .dunning-badge-2 {
+      background-color: #fed7aa;
+      color: #9a3412;
+    }
+    .dunning-badge-3 {
+      background-color: #fecaca;
+      color: #991b1b;
+    }
+    .greeting {
+      margin-bottom: 20px;
+    }
+    .invoice-info {
+      background-color: #f8fafc;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+    }
+    .invoice-info table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .invoice-info td {
+      padding: 4px 0;
+    }
+    .invoice-info td:first-child {
+      color: #64748b;
+      width: 40%;
+    }
+    .invoice-info td:last-child {
+      font-weight: 500;
+    }
+    .amount {
+      font-size: 20px;
+      font-weight: bold;
+      color: #2563eb;
+    }
+    .fee-info {
+      background-color: #fff7ed;
+      border: 1px solid #fdba74;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+    }
+    .fee-info h3 {
+      color: #9a3412;
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+    .fee-info table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .fee-info td {
+      padding: 4px 0;
+    }
+    .fee-info td:first-child {
+      color: #64748b;
+      width: 50%;
+    }
+    .fee-total {
+      font-weight: bold;
+      font-size: 18px;
+      color: #9a3412;
+      border-top: 2px solid #fdba74;
+      padding-top: 8px;
+    }
+    .payment-info {
+      background-color: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+    }
+    .payment-info h3 {
+      color: #166534;
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+    .payment-info table {
+      width: 100%;
+    }
+    .payment-info td {
+      padding: 2px 0;
+    }
+    .payment-info td:first-child {
+      color: #64748b;
+      width: 30%;
+    }
+    .warning-box {
+      background-color: #fef2f2;
+      border: 2px solid #fca5a5;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+      color: #991b1b;
+    }
+    .warning-box strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    .footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 20px;
+      margin-top: 30px;
+      font-size: 14px;
+      color: #64748b;
+    }
+    .signature {
+      margin-top: 30px;
+    }
+    .deadline-highlight {
+      font-weight: bold;
+      color: #dc2626;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <p class="company-name">{{company_name}}</p>
+    {{#ifEquals dunning_level 1}}
+    <span class="dunning-badge dunning-badge-1">Zahlungserinnerung</span>
+    {{/ifEquals}}
+    {{#ifEquals dunning_level 2}}
+    <span class="dunning-badge dunning-badge-2">Mahnung</span>
+    {{/ifEquals}}
+    {{#ifEquals dunning_level 3}}
+    <span class="dunning-badge dunning-badge-3">Letzte Mahnung</span>
+    {{/ifEquals}}
+  </div>
+
+  <div class="greeting">
+    <p>Sehr geehrte{{#if customer_company}}s Team von {{customer_company}}{{else}} Damen und Herren{{/if}},</p>
+
+    {{#ifEquals dunning_level 1}}
+    <p>bei der Durchsicht unserer Buchhaltung haben wir festgestellt, dass die nachstehende Rechnung noch nicht beglichen wurde. Sicherlich ist es Ihnen lediglich entgangen, weshalb wir Sie freundlich an die ausstehende Zahlung erinnern moechten.</p>
+    {{/ifEquals}}
+
+    {{#ifEquals dunning_level 2}}
+    <p>trotz unserer Zahlungserinnerung konnten wir bislang keinen Zahlungseingang fuer die nachstehende Rechnung feststellen. Wir bitten Sie daher nochmals, den offenen Betrag <strong>umgehend</strong> zu begleichen.</p>
+    {{/ifEquals}}
+
+    {{#ifEquals dunning_level 3}}
+    <p>trotz wiederholter Mahnungen ist die nachstehende Rechnung weiterhin unbezahlt. Wir fordern Sie hiermit <strong>letztmalig</strong> auf, den gesamten ausstehenden Betrag innerhalb der gesetzten Frist zu begleichen.</p>
+    {{/ifEquals}}
+  </div>
+
+  <div class="invoice-info">
+    <table>
+      <tr>
+        <td>Rechnungsnummer:</td>
+        <td><strong>{{invoice_number}}</strong></td>
+      </tr>
+      <tr>
+        <td>Rechnungsdatum:</td>
+        <td>{{formatDate invoice_date}}</td>
+      </tr>
+      <tr>
+        <td>Urspruengliches Faelligkeitsdatum:</td>
+        <td>{{formatDate due_date}}</td>
+      </tr>
+      <tr>
+        <td>Tage ueberfaellig:</td>
+        <td><strong>{{days_overdue}} Tage</strong></td>
+      </tr>
+      <tr>
+        <td>Rechnungsbetrag:</td>
+        <td class="amount">{{formatCurrency total_amount}}</td>
+      </tr>
+    </table>
+  </div>
+
+  {{#if has_fees}}
+  <div class="fee-info">
+    <h3>Forderungsaufstellung</h3>
+    <table>
+      <tr>
+        <td>Rechnungsbetrag:</td>
+        <td>{{formatCurrency total_amount}}</td>
+      </tr>
+      {{#if previous_fees}}
+      <tr>
+        <td>Bisherige Mahngebuehren:</td>
+        <td>{{formatCurrency previous_fees}}</td>
+      </tr>
+      {{/if}}
+      {{#if dunning_fee}}
+      <tr>
+        <td>Mahngebuehr ({{dunning_label}}):</td>
+        <td>{{formatCurrency dunning_fee}}</td>
+      </tr>
+      {{/if}}
+      <tr>
+        <td class="fee-total">Gesamtforderung:</td>
+        <td class="fee-total">{{formatCurrency total_with_fees}}</td>
+      </tr>
+    </table>
+  </div>
+  {{/if}}
+
+  <p>Bitte ueberweisen Sie den {{#if has_fees}}Gesamtbetrag von <strong>{{formatCurrency total_with_fees}}</strong>{{else}}Betrag von <strong>{{formatCurrency total_amount}}</strong>{{/if}} bis zum <span class="deadline-highlight">{{formatDate new_deadline}}</span> auf das nachstehende Konto.</p>
+
+  {{#if iban}}
+  <div class="payment-info">
+    <h3>Zahlungsinformationen</h3>
+    <table>
+      <tr>
+        <td>Empfaenger:</td>
+        <td>{{company_name}}</td>
+      </tr>
+      {{#if bank_name}}
+      <tr>
+        <td>Bank:</td>
+        <td>{{bank_name}}</td>
+      </tr>
+      {{/if}}
+      <tr>
+        <td>IBAN:</td>
+        <td>{{iban}}</td>
+      </tr>
+      {{#if bic}}
+      <tr>
+        <td>BIC:</td>
+        <td>{{bic}}</td>
+      </tr>
+      {{/if}}
+      <tr>
+        <td>Verwendungszweck:</td>
+        <td>{{invoice_number}}</td>
+      </tr>
+    </table>
+  </div>
+  {{/if}}
+
+  {{#ifEquals dunning_level 2}}
+  <p>Sollte sich Ihre Zahlung mit diesem Schreiben ueberschnitten haben, betrachten Sie diese Mahnung bitte als gegenstandslos.</p>
+  {{/ifEquals}}
+
+  {{#ifEquals dunning_level 3}}
+  <div class="warning-box">
+    <strong>Wichtiger Hinweis</strong>
+    Sollte der ausstehende Betrag nicht fristgerecht bei uns eingehen, sehen wir uns gezwungen, <strong>weitere rechtliche Schritte</strong> einzuleiten. Die dadurch entstehenden Kosten gehen zu Ihren Lasten.
+  </div>
+  {{/ifEquals}}
+
+  {{#ifEquals dunning_level 1}}
+  <p>Sollte sich Ihre Zahlung mit diesem Schreiben ueberschnitten haben, betrachten Sie diese Erinnerung bitte als gegenstandslos.</p>
+  {{/ifEquals}}
+
+  <div class="signature">
+    <p>Mit freundlichen Gruessen</p>
+    <p><strong>{{company_name}}</strong></p>
+    {{#if company_email}}<p>{{company_email}}</p>{{/if}}
+    {{#if company_phone}}<p>{{company_phone}}</p>{{/if}}
+  </div>
+
+  <div class="footer">
+    <p>
+      {{company_name}}<br>
+      {{#if company_address}}{{company_address}}, {{/if}}{{company_postal_code}} {{company_city}}
+    </p>
+  </div>
+</body>
+</html>

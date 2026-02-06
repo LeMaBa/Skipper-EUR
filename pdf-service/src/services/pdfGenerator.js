@@ -72,7 +72,7 @@ let browserInstance = null;
 async function getBrowser() {
   if (!browserInstance) {
     browserInstance = await puppeteer.launch({
-      headless: 'new',
+      headless: true,
       executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
       args: [
         '--no-sandbox',
@@ -128,6 +128,30 @@ async function generateHtml(invoice, settings = {}, customTemplate = null, style
   if (settings.iban) bankLines.push(`IBAN: ${settings.iban}`);
   if (settings.bic) bankLines.push(`BIC: ${settings.bic}`);
 
+  // Document type labels
+  const documentType = invoice.documentType || 'invoice'
+  const isQuote = documentType === 'quote'
+
+  const documentLabels = isQuote ? {
+    documentLabel: 'ANGEBOT',
+    documentNumberLabel: 'Angebots-Nr.:',
+    documentDateLabel: 'Datum:',
+    dueDateLabel: 'Gültig bis:',
+    customerLabel: 'Angebot an:',
+    defaultGreeting: '<p>Sehr geehrte Damen und Herren,</p><p style="margin-top: 10px;">wir unterbreiten Ihnen folgendes Angebot:</p>',
+    termsLabel: 'Bedingungen:',
+    closingText: 'Wir freuen uns auf Ihre Rückmeldung!'
+  } : {
+    documentLabel: 'RECHNUNG',
+    documentNumberLabel: 'Rechnungs-Nr.:',
+    documentDateLabel: 'Datum:',
+    dueDateLabel: 'Fällig am:',
+    customerLabel: 'Rechnung an:',
+    defaultGreeting: '<p>Sehr geehrte Damen und Herren,</p><p style="margin-top: 10px;">für die erbrachten Leistungen stellen wir Ihnen folgende Positionen in Rechnung:</p>',
+    termsLabel: 'Zahlungsbedingungen:',
+    closingText: 'Vielen Dank für Ihr Vertrauen!'
+  }
+
   // Template-Daten zusammenstellen
   const data = {
     // Invoice
@@ -149,6 +173,10 @@ async function generateHtml(invoice, settings = {}, customTemplate = null, style
     // Style Settings
     styles,
 
+    // Document Labels
+    ...documentLabels,
+    isQuote,
+
     // Prepared Data
     addressLines: addressLines.join('\n'),
     contactLines: contactLines.join('\n'),
@@ -160,7 +188,7 @@ async function generateHtml(invoice, settings = {}, customTemplate = null, style
     hasGreeting: !!invoice.greeting,
     hasTerms: !!invoice.terms,
     hasNotes: !!invoice.notes,
-    hasInvoiceHash: !!invoice.invoice_hash && invoice.invoice_hash.length > 0,
+    hasInvoiceHash: !isQuote && !!invoice.invoice_hash && invoice.invoice_hash.length > 0,
     hasBankDetails: bankLines.length > 0 && styles.showBankDetails,
     hasContactDetails: contactLines.length > 0,
     isSmallBusiness: invoice.tax_rate === 0,
@@ -206,7 +234,23 @@ async function generatePdf(invoice, settings = {}, customTemplate = null, styleS
   }
 }
 
+const zugferdService = require('./zugferdService');
+
+/**
+ * ZUGFeRD PDF generieren (PDF/A-3b mit eingebettetem XML)
+ */
+async function generateZugferdPdf(invoice, settings = {}, customTemplate = null, styleSettings = {}) {
+  // 1. Normales PDF generieren
+  const pdfBuffer = await generatePdf(invoice, settings, customTemplate, styleSettings);
+
+  // 2. ZUGFeRD XML generieren und in PDF einbetten
+  const zugferdBuffer = await zugferdService.generateZugferdPdf(invoice, settings, pdfBuffer);
+
+  return zugferdBuffer;
+}
+
 module.exports = {
   generatePdf,
-  generateHtml
+  generateHtml,
+  generateZugferdPdf
 };

@@ -1,3 +1,5 @@
+import logger from '../utils/logger';
+
 const OCR_API_URL = import.meta.env.VITE_OCR_API_URL || 'http://localhost:3001';
 
 /**
@@ -36,7 +38,7 @@ export const ocrService = {
 
       return result;
     } catch (error) {
-      console.error('OCR Service Error:', error);
+      logger.error('OCR Service Error:', error);
       return {
         success: false,
         error: error.message || 'Verbindung zum OCR-Service fehlgeschlagen'

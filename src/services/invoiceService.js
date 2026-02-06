@@ -2,49 +2,42 @@ import { supabase } from '../lib/supabaseClient'
 import { auditService } from './auditService'
 import { invoicePdfService } from './invoicePdfService'
 import { settingsService } from './settingsService'
+import logger from '../utils/logger'
 
 export const invoiceService = {
   // PDF im Hintergrund archivieren (nicht-blockierend)
   async archivePdfInBackground(invoiceId) {
     try {
-      console.log('🎯 Starting background PDF archiving for invoice:', invoiceId)
+      logger.debug('Starting background PDF archiving for invoice:', invoiceId)
 
       // Warte kurz, damit der Trigger den Hash setzen kann
       await new Promise(resolve => setTimeout(resolve, 500))
 
       const invoice = await this.getById(invoiceId)
-      console.log('📄 Invoice loaded:', invoice.invoice_number)
-      console.log('🔒 Locked:', invoice.locked)
-      console.log('🔐 Hash:', invoice.invoice_hash ? `${invoice.invoice_hash.substring(0, 16)}...` : 'NULL')
+      logger.debug('Invoice loaded:', invoice.invoice_number, 'locked:', invoice.locked)
 
       if (!invoice.invoice_hash) {
-        console.warn('⚠️ Hash not yet available, waiting 1 more second...')
+        logger.warn('Hash not yet available, waiting 1 more second...')
         await new Promise(resolve => setTimeout(resolve, 1000))
         const invoiceRetry = await this.getById(invoiceId)
-        console.log('🔐 Hash (retry):', invoiceRetry.invoice_hash ? `${invoiceRetry.invoice_hash.substring(0, 16)}...` : 'NULL')
 
         if (!invoiceRetry.invoice_hash) {
           throw new Error('Hash not available after waiting - trigger may have failed')
         }
 
         const settings = await settingsService.get()
-        console.log('⚙️ Settings loaded')
-
         const pdfPath = await invoicePdfService.savePdfToStorage(invoiceRetry, settings)
-        console.log('✅ PDF archived successfully at:', pdfPath)
+        logger.info('PDF archived successfully at:', pdfPath)
         return pdfPath
       }
 
       const settings = await settingsService.get()
-      console.log('⚙️ Settings loaded')
-
       const pdfPath = await invoicePdfService.savePdfToStorage(invoice, settings)
-      console.log('✅ PDF archived successfully at:', pdfPath)
+      logger.info('PDF archived successfully at:', pdfPath)
 
       return pdfPath
     } catch (error) {
-      console.error('❌ Background PDF archiving failed:', error)
-      console.error('Error details:', error.message, error.stack)
+      logger.error('Background PDF archiving failed:', error)
       throw error
     }
   },
@@ -200,7 +193,7 @@ export const invoiceService = {
     // PDF archivieren wenn Status auf "sent" wechselt
     if (status === 'sent' && oldStatus !== 'sent') {
       this.archivePdfInBackground(id).catch(pdfError => {
-        console.error('Fehler beim PDF-Archivieren:', pdfError)
+        logger.error('Fehler beim PDF-Archivieren:', pdfError)
         // Nicht kritisch - Rechnung wurde trotzdem als versendet markiert
       })
     }
@@ -208,7 +201,7 @@ export const invoiceService = {
     // Einnahmen-Verwaltung basierend auf Status-Änderung
     // Fall 1: Status wechselt VON "paid" zu etwas anderem → Einnahme löschen
     if (oldStatus === 'paid' && status !== 'paid') {
-      console.log('🗑️ Status changed from paid to', status, '- deleting income entry')
+      logger.debug('Status changed from paid to', status, '- deleting income entry')
 
       const { error: deleteError } = await supabase
         .from('income')
@@ -216,14 +209,14 @@ export const invoiceService = {
         .eq('invoice_id', id)
 
       if (deleteError) {
-        console.error('Error deleting income:', deleteError)
+        logger.error('Error deleting income:', deleteError)
         // Nicht kritisch - weitermachen
       }
     }
 
     // Fall 2: Status wechselt ZU "paid" → Einnahme erstellen (falls nicht vorhanden)
     if (status === 'paid' && oldStatus !== 'paid') {
-      console.log('💰 Status changed to paid - creating income entry')
+      logger.debug('Status changed to paid - creating income entry')
 
       const invoice = await this.getById(id)
 
@@ -251,7 +244,7 @@ export const invoiceService = {
           }])
 
         if (insertError) {
-          console.error('Error creating income:', insertError)
+          logger.error('Error creating income:', insertError)
           throw insertError
         }
       }

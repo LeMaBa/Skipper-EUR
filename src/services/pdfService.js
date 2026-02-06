@@ -43,11 +43,24 @@ export const pdfService = {
   /**
    * PDF generieren und als Blob zurückgeben
    */
-  async generatePdf(invoice, settings, template = null, styleSettings = null) {
+  async generatePdf(invoice, settings, template = null, styleSettings = null, eInvoiceFormat = null, documentType = null) {
     // Schneller Check ob Service verfügbar
     const available = await this.isAvailable()
     if (!available) {
       throw new Error('PDF service not available')
+    }
+
+    const body = {
+      invoice,
+      settings,
+      template,
+      styleSettings
+    }
+    if (eInvoiceFormat) {
+      body.eInvoiceFormat = eInvoiceFormat
+    }
+    if (documentType) {
+      body.documentType = documentType
     }
 
     const response = await fetch(`${PDF_SERVICE_URL}/api/pdf/generate`, {
@@ -55,12 +68,7 @@ export const pdfService = {
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        invoice,
-        settings,
-        template,
-        styleSettings
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(30000)
     })
 
@@ -75,11 +83,21 @@ export const pdfService = {
   /**
    * HTML-Vorschau generieren
    */
-  async generatePreview(invoice, settings, template = null, styleSettings = null) {
+  async generatePreview(invoice, settings, template = null, styleSettings = null, documentType = null) {
     // Schneller Check ob Service verfügbar
     const available = await this.isAvailable()
     if (!available) {
       throw new Error('PDF service not available')
+    }
+
+    const body = {
+      invoice,
+      settings,
+      template,
+      styleSettings
+    }
+    if (documentType) {
+      body.documentType = documentType
     }
 
     const response = await fetch(`${PDF_SERVICE_URL}/api/pdf/preview`, {
@@ -87,12 +105,7 @@ export const pdfService = {
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        invoice,
-        settings,
-        template,
-        styleSettings
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(10000)
     })
 
@@ -107,10 +120,13 @@ export const pdfService = {
   /**
    * PDF generieren und herunterladen
    */
-  async downloadPdf(invoice, settings, template = null, styleSettings = null) {
-    const blob = await this.generatePdf(invoice, settings, template, styleSettings)
+  async downloadPdf(invoice, settings, template = null, styleSettings = null, eInvoiceFormat = null, documentType = null) {
+    const blob = await this.generatePdf(invoice, settings, template, styleSettings, eInvoiceFormat, documentType)
 
-    const filename = `Rechnung_${(invoice.invoice_number || 'unknown').replace(/\//g, '-')}.pdf`
+    const isQuote = documentType === 'quote'
+    const prefix = isQuote ? 'Angebot' : 'Rechnung'
+    const docNumber = isQuote ? (invoice.quote_number || 'unknown') : (invoice.invoice_number || 'unknown')
+    const filename = `${prefix}_${docNumber.replace(/\//g, '-')}.pdf`
     const url = URL.createObjectURL(blob)
 
     const link = document.createElement('a')
@@ -126,8 +142,8 @@ export const pdfService = {
   /**
    * PDF generieren und in neuem Tab öffnen
    */
-  async openPdf(invoice, settings, template = null, styleSettings = null) {
-    const blob = await this.generatePdf(invoice, settings, template, styleSettings)
+  async openPdf(invoice, settings, template = null, styleSettings = null, eInvoiceFormat = null, documentType = null) {
+    const blob = await this.generatePdf(invoice, settings, template, styleSettings, eInvoiceFormat, documentType)
 
     const url = URL.createObjectURL(blob)
     window.open(url, '_blank')
@@ -139,11 +155,22 @@ export const pdfService = {
   /**
    * PDF generieren und direkt in Supabase archivieren (Server-seitig)
    */
-  async archivePdf(invoice, settings, userId, template = null, styleSettings = null) {
+  async archivePdf(invoice, settings, userId, template = null, styleSettings = null, eInvoiceFormat = null) {
     // Schneller Check ob Service verfügbar
     const available = await this.isAvailable()
     if (!available) {
       throw new Error('PDF service not available')
+    }
+
+    const body = {
+      invoice,
+      settings,
+      userId,
+      template,
+      styleSettings
+    }
+    if (eInvoiceFormat) {
+      body.eInvoiceFormat = eInvoiceFormat
     }
 
     const response = await fetch(`${PDF_SERVICE_URL}/api/pdf/archive`, {
@@ -151,13 +178,7 @@ export const pdfService = {
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        invoice,
-        settings,
-        userId,
-        template,
-        styleSettings
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(60000) // Längerer Timeout für Upload
     })
 

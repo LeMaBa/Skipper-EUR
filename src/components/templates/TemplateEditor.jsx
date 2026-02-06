@@ -6,6 +6,7 @@ import { settingsService } from '../../services/settingsService';
 import TemplateStylePanel from './TemplateStylePanel';
 import TemplatePreview from './TemplatePreview';
 import LogoUploader from './LogoUploader';
+import logger from '../../utils/logger';
 
 const TemplateEditor = ({ template, onClose, onSave }) => {
   const [name, setName] = useState(template?.name || 'Neues Template');
@@ -25,7 +26,7 @@ const TemplateEditor = ({ template, onClose, onSave }) => {
       const data = await settingsService.get();
       setSettings(data);
     } catch (err) {
-      console.error('Failed to load settings:', err);
+      logger.error('Failed to load settings:', err);
     }
   };
 

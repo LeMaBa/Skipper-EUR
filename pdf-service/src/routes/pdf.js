@@ -1,13 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const pdfGenerator = require('../services/pdfGenerator');
+const zugferdService = require('../services/zugferdService');
 const { supabase } = require('../services/supabaseClient');
 const jobTracker = require('../services/jobTracker');
 
 // PDF generieren und als Blob zurückgeben
 router.post('/generate', async (req, res) => {
   try {
-    const { invoice, settings, template, styleSettings } = req.body;
+    const { invoice, settings, template, styleSettings, eInvoiceFormat, documentType } = req.body;
 
     if (!invoice) {
       return res.status(400).json({
@@ -16,10 +17,23 @@ router.post('/generate', async (req, res) => {
       });
     }
 
-    const pdfBuffer = await pdfGenerator.generatePdf(invoice, settings, template, styleSettings);
+    // documentType an invoice-Objekt anhängen für Template-Labels
+    if (documentType) {
+      invoice.documentType = documentType;
+    }
 
+    let pdfBuffer;
+    if (eInvoiceFormat === 'zugferd') {
+      pdfBuffer = await pdfGenerator.generateZugferdPdf(invoice, settings, template, styleSettings);
+    } else {
+      pdfBuffer = await pdfGenerator.generatePdf(invoice, settings, template, styleSettings);
+    }
+
+    const isQuote = documentType === 'quote';
+    const filePrefix = isQuote ? 'Angebot' : 'Rechnung';
+    const docNumber = isQuote ? (invoice.quote_number || 'unknown') : (invoice.invoice_number || 'unknown');
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="Rechnung_${invoice.invoice_number || 'unknown'}.pdf"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}_${docNumber}.pdf"`);
     res.send(pdfBuffer);
 
   } catch (error) {
@@ -34,13 +48,17 @@ router.post('/generate', async (req, res) => {
 // HTML-Vorschau generieren
 router.post('/preview', async (req, res) => {
   try {
-    const { invoice, settings, template, styleSettings } = req.body;
+    const { invoice, settings, template, styleSettings, documentType } = req.body;
 
     if (!invoice) {
       return res.status(400).json({
         success: false,
         error: 'Invoice data is required'
       });
+    }
+
+    if (documentType) {
+      invoice.documentType = documentType;
     }
 
     const html = await pdfGenerator.generateHtml(invoice, settings, template, styleSettings);
@@ -59,7 +77,7 @@ router.post('/preview', async (req, res) => {
 
 // PDF generieren und in Supabase archivieren
 router.post('/archive', async (req, res) => {
-  const { invoice, settings, template, styleSettings, userId } = req.body;
+  const { invoice, settings, template, styleSettings, userId, eInvoiceFormat } = req.body;
   let jobId = null;
 
   try {
@@ -89,8 +107,14 @@ router.post('/archive', async (req, res) => {
     console.log(`📄 [${jobId}] Archiving invoice ${invoice.invoice_number}`);
 
     // PDF generieren
-    const pdfBuffer = await pdfGenerator.generatePdf(invoice, settings, template, styleSettings);
-    console.log(`✅ [${jobId}] PDF generated, size: ${pdfBuffer.length} bytes`);
+    let pdfBuffer;
+    if (eInvoiceFormat === 'zugferd') {
+      pdfBuffer = await pdfGenerator.generateZugferdPdf(invoice, settings, template, styleSettings);
+      console.log(`✅ [${jobId}] ZUGFeRD PDF generated, size: ${pdfBuffer.length} bytes`);
+    } else {
+      pdfBuffer = await pdfGenerator.generatePdf(invoice, settings, template, styleSettings);
+      console.log(`✅ [${jobId}] PDF generated, size: ${pdfBuffer.length} bytes`);
+    }
 
     // Dateiname und Pfad
     const filename = `${(invoice.invoice_number || 'unknown').replace(/\//g, '-')}.pdf`;
@@ -147,6 +171,33 @@ router.post('/archive', async (req, res) => {
       success: false,
       error: error.message || 'PDF archiving failed',
       jobId
+    });
+  }
+});
+
+// XRechnung XML generieren (reines XML fuer B2G)
+router.post('/xrechnung', async (req, res) => {
+  try {
+    const { invoice, settings } = req.body;
+
+    if (!invoice) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invoice data is required'
+      });
+    }
+
+    const xml = zugferdService.generateXml(invoice, settings);
+
+    res.setHeader('Content-Type', 'application/xml');
+    res.setHeader('Content-Disposition', `attachment; filename="${(invoice.invoice_number || 'unknown').replace(/\//g, '-')}_xrechnung.xml"`);
+    res.send(xml);
+
+  } catch (error) {
+    console.error('XRechnung generation error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'XRechnung generation failed'
     });
   }
 });

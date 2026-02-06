@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react'
 import { Plus, FileText } from 'lucide-react'
 import { invoiceService } from '../services/invoiceService'
 import { invoicePdfService } from '../services/invoicePdfService'
+import { eInvoiceService } from '../services/eInvoiceService'
 import { incomeService } from '../services/incomeService'
 import { storageService } from '../services/storageService'
 import { useApp } from '../context/AppContext'
+import logger from '../utils/logger'
 import InvoiceList from '../components/invoices/InvoiceList'
 import InvoiceForm from '../components/invoices/InvoiceForm'
 import Modal from '../components/shared/Modal'
@@ -34,7 +36,7 @@ const InvoicesPage = () => {
       const data = await invoiceService.getAll(settings.year)
       setInvoices(data)
     } catch (error) {
-      console.error('Error loading invoices:', error)
+      logger.error('Error loading invoices:', error)
       alert('Fehler beim Laden der Rechnungen')
     } finally {
       setLoading(false)
@@ -74,7 +76,7 @@ const InvoicesPage = () => {
       setIsModalOpen(false)
       setEditingInvoice(null)
     } catch (error) {
-      console.error('Error saving invoice:', error)
+      logger.error('Error saving invoice:', error)
       throw error
     }
   }
@@ -84,7 +86,7 @@ const InvoicesPage = () => {
       await invoiceService.delete(id)
       setInvoices(invoices.filter(inv => inv.id !== id))
     } catch (error) {
-      console.error('Error deleting invoice:', error)
+      logger.error('Error deleting invoice:', error)
       alert('Fehler beim Löschen: ' + error.message)
     }
   }
@@ -139,10 +141,10 @@ const InvoicesPage = () => {
               file_name: fileName
             })
 
-            console.log('✅ Zahlungsnachweis erfolgreich hochgeladen')
+            logger.info('Zahlungsnachweis erfolgreich hochgeladen')
           }
         } catch (error) {
-          console.error('Fehler beim Hochladen des Zahlungsnachweises:', error)
+          logger.error('Fehler beim Hochladen des Zahlungsnachweises:', error)
           // Nicht kritisch - Status wurde bereits geändert
           alert('Status geändert, aber Fehler beim Hochladen des Belegs: ' + error.message)
         }
@@ -156,7 +158,7 @@ const InvoicesPage = () => {
         setTimeout(() => loadInvoices(), 3500)
       }
     } catch (error) {
-      console.error('Error changing status:', error)
+      logger.error('Error changing status:', error)
       alert('Fehler beim Ändern des Status: ' + error.message)
       // Bei Fehler: Liste neu laden um korrekten Status wiederherzustellen
       await loadInvoices()
@@ -178,7 +180,7 @@ const InvoicesPage = () => {
     try {
       await invoicePdfService.downloadInvoice(invoice, settings)
     } catch (error) {
-      console.error('PDF Export Error:', error)
+      logger.error('PDF Export Error:', error)
       alert('Fehler beim PDF-Export: ' + error.message)
     }
   }
@@ -187,8 +189,17 @@ const InvoicesPage = () => {
     try {
       await invoicePdfService.openInvoice(invoice, settings)
     } catch (error) {
-      console.error('PDF Preview Error:', error)
+      logger.error('PDF Preview Error:', error)
       alert('Fehler bei der PDF-Vorschau: ' + error.message)
+    }
+  }
+
+  const handleDownloadXRechnung = async (invoice) => {
+    try {
+      await eInvoiceService.downloadXRechnung(invoice, settings)
+    } catch (error) {
+      logger.error('XRechnung Export Error:', error)
+      alert('Fehler beim XRechnung-Export: ' + error.message)
     }
   }
 
@@ -236,6 +247,8 @@ const InvoicesPage = () => {
         onChangeStatus={handleChangeStatus}
         onPreviewPDF={handlePreviewPDF}
         onDownloadPDF={handleDownloadPDF}
+        onDownloadXRechnung={handleDownloadXRechnung}
+        onDunningComplete={loadInvoices}
       />
 
       {/* Modal */}
@@ -246,7 +259,7 @@ const InvoicesPage = () => {
           setEditingInvoice(null)
         }}
         title={editingInvoice ? 'Rechnung bearbeiten' : 'Neue Rechnung'}
-        size="large"
+        size="lg"
       >
         <InvoiceForm
           initialData={editingInvoice}

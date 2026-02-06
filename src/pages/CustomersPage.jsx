@@ -4,6 +4,7 @@ import { customerService } from '../services/customerService'
 import CustomerList from '../components/customers/CustomerList'
 import CustomerForm from '../components/customers/CustomerForm'
 import Modal from '../components/shared/Modal'
+import logger from '../utils/logger'
 
 const CustomersPage = () => {
   const [customers, setCustomers] = useState([])
@@ -21,7 +22,7 @@ const CustomersPage = () => {
       const data = await customerService.getAll()
       setCustomers(data)
     } catch (error) {
-      console.error('Error loading customers:', error)
+      logger.error('Error loading customers:', error)
       alert('Fehler beim Laden der Kunden')
     } finally {
       setLoading(false)
@@ -50,7 +51,7 @@ const CustomersPage = () => {
       setIsModalOpen(false)
       setEditingCustomer(null)
     } catch (error) {
-      console.error('Error saving customer:', error)
+      logger.error('Error saving customer:', error)
       throw error
     }
   }
@@ -60,7 +61,7 @@ const CustomersPage = () => {
       await customerService.delete(id)
       setCustomers(customers.filter(c => c.id !== id))
     } catch (error) {
-      console.error('Error deleting customer:', error)
+      logger.error('Error deleting customer:', error)
       alert('Fehler beim Löschen: ' + error.message)
     }
   }
@@ -94,10 +95,11 @@ const CustomersPage = () => {
 
         <button
           onClick={handleCreate}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors"
+          className="inline-flex items-center gap-2 p-2 md:px-4 md:py-2 bg-primary text-white rounded-lg hover:bg-blue-600 transition-colors"
+          title="Neuer Kunde"
         >
           <Plus size={20} />
-          Neuer Kunde
+          <span className="hidden md:inline">Neuer Kunde</span>
         </button>
       </div>
 
@@ -116,7 +118,7 @@ const CustomersPage = () => {
           setEditingCustomer(null)
         }}
         title={editingCustomer ? 'Kunde bearbeiten' : 'Neuer Kunde'}
-        size="large"
+        size="lg"
       >
         <CustomerForm
           initialData={editingCustomer}

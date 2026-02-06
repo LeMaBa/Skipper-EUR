@@ -344,20 +344,20 @@
         </div>
       </div>
       <div class="invoice-meta">
-        <div class="invoice-title">RECHNUNG</div>
+        <div class="invoice-title">{{documentLabel}}</div>
         <div class="invoice-details">
           <table>
             <tr>
-              <td>Rechnungs-Nr.:</td>
-              <td>{{invoice.invoice_number}}</td>
+              <td>{{documentNumberLabel}}</td>
+              <td>{{#if isQuote}}{{invoice.quote_number}}{{else}}{{invoice.invoice_number}}{{/if}}</td>
             </tr>
             <tr>
-              <td>Datum:</td>
-              <td>{{formatDate invoice.invoice_date}}</td>
+              <td>{{documentDateLabel}}</td>
+              <td>{{#if isQuote}}{{formatDate invoice.quote_date}}{{else}}{{formatDate invoice.invoice_date}}{{/if}}</td>
             </tr>
             <tr>
-              <td>Fällig am:</td>
-              <td>{{formatDate invoice.due_date}}</td>
+              <td>{{dueDateLabel}}</td>
+              <td>{{#if isQuote}}{{formatDate invoice.validity_date}}{{else}}{{formatDate invoice.due_date}}{{/if}}</td>
             </tr>
           </table>
         </div>
@@ -367,7 +367,7 @@
     <!-- Customer -->
     <div class="customer-section">
       <div class="customer-label">
-        <span>Rechnung an:</span>
+        <span>{{customerLabel}}</span>
         {{#if customer.customer_number}}
         <span class="customer-number">{{customer.customer_number}}</span>
         {{/if}}
@@ -391,8 +391,7 @@
       {{#if hasGreeting}}
       {{{invoice.greeting}}}
       {{else}}
-      <p>Sehr geehrte Damen und Herren,</p>
-      <p style="margin-top: 10px;">für die erbrachten Leistungen stellen wir Ihnen folgende Positionen in Rechnung:</p>
+      {{{defaultGreeting}}}
       {{/if}}
     </div>
 
@@ -449,7 +448,7 @@
     <!-- Terms -->
     {{#if hasTerms}}
     <div class="terms-section">
-      <div class="section-title">Zahlungsbedingungen:</div>
+      <div class="section-title">{{termsLabel}}</div>
       <div class="section-content">{{invoice.terms}}</div>
     </div>
     {{/if}}
@@ -464,7 +463,7 @@
 
     <!-- Closing -->
     <div class="closing">
-      <p>Vielen Dank für Ihr Vertrauen!</p>
+      <p>{{closingText}}</p>
       <p style="margin-top: 15px;">Mit freundlichen Grüßen</p>
       <p class="signature">{{settings.name}}</p>
     </div>

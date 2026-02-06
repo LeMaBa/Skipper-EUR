@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Upload, X, FileText, AlertCircle } from 'lucide-react'
 import Modal from '../shared/Modal'
+import logger from '../../utils/logger'
 
 const PaymentProofDialog = ({ isOpen, onClose, onSubmit, invoiceNumber }) => {
   const [file, setFile] = useState(null)
@@ -52,7 +53,7 @@ const PaymentProofDialog = ({ isOpen, onClose, onSubmit, invoiceNumber }) => {
       await onSubmit(file)
       handleClose()
     } catch (error) {
-      console.error('Error uploading proof:', error)
+      logger.error('Error uploading proof:', error)
       alert('Fehler beim Hochladen: ' + error.message)
     } finally {
       setUploading(false)
@@ -76,11 +77,11 @@ const PaymentProofDialog = ({ isOpen, onClose, onSubmit, invoiceNumber }) => {
       isOpen={isOpen}
       onClose={handleClose}
       title="Zahlungsnachweis hochladen"
-      size="medium"
+      size="md"
     >
       <div className="space-y-4">
         {/* Info */}
-        <div className="flex items-start gap-3 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+        <div className="flex items-start gap-3 p-4 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg">
           <AlertCircle className="text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" size={20} />
           <div className="text-sm">
             <p className="font-medium text-blue-900 dark:text-blue-300 mb-1">

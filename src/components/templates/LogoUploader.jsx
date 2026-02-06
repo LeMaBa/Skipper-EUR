@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload, Trash2, Image } from 'lucide-react';
 import { templateService } from '../../services/templateService';
+import logger from '../../utils/logger';
 
 const LogoUploader = ({ logoPath, onUpload, onRemove }) => {
   const [uploading, setUploading] = useState(false);
@@ -28,7 +29,7 @@ const LogoUploader = ({ logoPath, onUpload, onRemove }) => {
     try {
       await onUpload(file);
     } catch (err) {
-      console.error('Logo upload failed:', err);
+      logger.error('Logo upload failed:', err);
     } finally {
       setUploading(false);
     }
