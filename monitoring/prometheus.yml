@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'pdf-service'
+    static_configs:
+      - targets: ['pdf-service:3002']
+    metrics_path: /metrics
+
+  - job_name: 'email-service'
+    static_configs:
+      - targets: ['email-service:3003']
+    metrics_path: /metrics
+
+  - job_name: 'ocr-api'
+    static_configs:
+      - targets: ['ocr-api:3001']
+    metrics_path: /metrics
