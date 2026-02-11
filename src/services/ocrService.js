@@ -1,6 +1,8 @@
 import logger from '../utils/logger';
+import { authFetch, authJsonFetch } from './authFetch';
+import { config } from '../lib/config';
 
-const OCR_API_URL = import.meta.env.VITE_OCR_API_URL || 'http://localhost:3001';
+const OCR_API_URL = config.OCR_API_URL;
 
 /**
  * Konvertiert eine Datei zu Base64
@@ -24,11 +26,7 @@ export const ocrService = {
     try {
       const base64 = await fileToBase64(file);
 
-      const response = await fetch(`${OCR_API_URL}/api/ocr/extract`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64 })
-      });
+      const response = await authJsonFetch(`${OCR_API_URL}/api/ocr/extract`, { image: base64 });
 
       const result = await response.json();
 
@@ -41,7 +39,7 @@ export const ocrService = {
       logger.error('OCR Service Error:', error);
       return {
         success: false,
-        error: error.message || 'Verbindung zum OCR-Service fehlgeschlagen'
+        error: error.message || 'Verbindung zum OCR-Service fehlgeschlagen',
       };
     }
   },
@@ -52,14 +50,14 @@ export const ocrService = {
    */
   async checkStatus() {
     try {
-      const response = await fetch(`${OCR_API_URL}/api/status`);
+      const response = await authFetch(`${OCR_API_URL}/api/status`);
       return await response.json();
     } catch {
       return {
         ocrService: 'unreachable',
         paddleocr: 'unknown',
-        ollama: 'unknown'
+        ollama: 'unknown',
       };
     }
-  }
+  },
 };
