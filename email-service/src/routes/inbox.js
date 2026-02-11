@@ -17,7 +17,7 @@ router.post('/verify-imap', async (req, res) => {
     if (!validation.valid) {
       return res.status(400).json({
         success: false,
-        error: validation.errors.join(', ')
+        error: validation.errors.join(', '),
       });
     }
 
@@ -26,19 +26,19 @@ router.post('/verify-imap', async (req, res) => {
     if (!result.success) {
       return res.status(400).json({
         success: false,
-        error: result.error
+        error: result.error,
       });
     }
 
     res.json({
       success: true,
-      message: 'IMAP-Verbindung erfolgreich'
+      message: 'IMAP-Verbindung erfolgreich',
     });
   } catch (error) {
-    console.error('IMAP verification error:', error);
+    (req.log || console).error({ err: error }, 'IMAP verification error');
     res.status(500).json({
       success: false,
-      error: error.message || 'IMAP-Verbindungstest fehlgeschlagen'
+      error: error.message || 'IMAP-Verbindungstest fehlgeschlagen',
     });
   }
 });
@@ -49,11 +49,8 @@ router.post('/verify-imap', async (req, res) => {
  */
 router.post('/check', async (req, res) => {
   try {
-    const { userId, imapConfig } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({ success: false, error: 'userId is required' });
-    }
+    const { imapConfig } = req.body;
+    const userId = req.user.id;
 
     // Config aus DB laden falls nicht mitgegeben
     let config = imapConfig;
@@ -67,7 +64,7 @@ router.post('/check', async (req, res) => {
       if (!data || !data.imap_host) {
         return res.status(400).json({
           success: false,
-          error: 'IMAP nicht konfiguriert'
+          error: 'IMAP nicht konfiguriert',
         });
       }
       config = data;
@@ -77,7 +74,7 @@ router.post('/check', async (req, res) => {
     if (!validation.valid) {
       return res.status(400).json({
         success: false,
-        error: validation.errors.join(', ')
+        error: validation.errors.join(', '),
       });
     }
 
@@ -86,24 +83,24 @@ router.post('/check', async (req, res) => {
     res.json({
       success: true,
       fetched: result.fetched,
-      errors: result.errors
+      errors: result.errors,
     });
   } catch (error) {
-    console.error('Inbox check error:', error);
+    (req.log || console).error({ err: error }, 'Inbox check error');
     res.status(500).json({
       success: false,
-      error: error.message || 'Fehler beim Abrufen der Nachrichten'
+      error: error.message || 'Fehler beim Abrufen der Nachrichten',
     });
   }
 });
 
 /**
- * GET /api/inbox/messages/:userId
+ * GET /api/inbox/messages
  * Nachrichten laden (mit optionalem status-Filter)
  */
-router.get('/messages/:userId', async (req, res) => {
+router.get('/messages', async (req, res) => {
   try {
-    const { userId } = req.params;
+    const userId = req.user.id;
     const { status } = req.query;
 
     if (!supabase) {
@@ -126,13 +123,13 @@ router.get('/messages/:userId', async (req, res) => {
 
     res.json({
       success: true,
-      messages: data || []
+      messages: data || [],
     });
   } catch (error) {
-    console.error('Fetch messages error:', error);
+    (req.log || console).error({ err: error }, 'Fetch messages error');
     res.status(500).json({
       success: false,
-      error: error.message || 'Fehler beim Laden der Nachrichten'
+      error: error.message || 'Fehler beim Laden der Nachrichten',
     });
   }
 });
@@ -165,13 +162,13 @@ router.patch('/messages/:id', async (req, res) => {
 
     res.json({
       success: true,
-      message: data
+      message: data,
     });
   } catch (error) {
-    console.error('Update message error:', error);
+    (req.log || console).error({ err: error }, 'Update message error');
     res.status(500).json({
       success: false,
-      error: error.message || 'Fehler beim Aktualisieren'
+      error: error.message || 'Fehler beim Aktualisieren',
     });
   }
 });
@@ -188,19 +185,16 @@ router.delete('/messages/:id', async (req, res) => {
       return res.status(500).json({ success: false, error: 'Supabase nicht konfiguriert' });
     }
 
-    const { error } = await supabase
-      .from('inbox_messages')
-      .delete()
-      .eq('id', id);
+    const { error } = await supabase.from('inbox_messages').delete().eq('id', id);
 
     if (error) throw error;
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Delete message error:', error);
+    (req.log || console).error({ err: error }, 'Delete message error');
     res.status(500).json({
       success: false,
-      error: error.message || 'Fehler beim Löschen'
+      error: error.message || 'Fehler beim Löschen',
     });
   }
 });
@@ -211,11 +205,7 @@ router.delete('/messages/:id', async (req, res) => {
  */
 router.post('/polling/start', async (req, res) => {
   try {
-    const { userId } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({ success: false, error: 'userId is required' });
-    }
+    const userId = req.user.id;
 
     if (!supabase) {
       return res.status(500).json({ success: false, error: 'Supabase nicht konfiguriert' });
@@ -231,7 +221,7 @@ router.post('/polling/start', async (req, res) => {
     if (!config || !config.imap_host) {
       return res.status(400).json({
         success: false,
-        error: 'IMAP nicht konfiguriert'
+        error: 'IMAP nicht konfiguriert',
       });
     }
 
@@ -239,10 +229,10 @@ router.post('/polling/start', async (req, res) => {
 
     res.json({ success: true, message: 'Polling gestartet' });
   } catch (error) {
-    console.error('Start polling error:', error);
+    (req.log || console).error({ err: error }, 'Start polling error');
     res.status(500).json({
       success: false,
-      error: error.message || 'Fehler beim Starten des Pollings'
+      error: error.message || 'Fehler beim Starten des Pollings',
     });
   }
 });
@@ -253,20 +243,16 @@ router.post('/polling/start', async (req, res) => {
  */
 router.post('/polling/stop', async (req, res) => {
   try {
-    const { userId } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({ success: false, error: 'userId is required' });
-    }
+    const userId = req.user.id;
 
     imapPoller.stopPolling(userId);
 
     res.json({ success: true, message: 'Polling gestoppt' });
   } catch (error) {
-    console.error('Stop polling error:', error);
+    (req.log || console).error({ err: error }, 'Stop polling error');
     res.status(500).json({
       success: false,
-      error: error.message || 'Fehler beim Stoppen des Pollings'
+      error: error.message || 'Fehler beim Stoppen des Pollings',
     });
   }
 });

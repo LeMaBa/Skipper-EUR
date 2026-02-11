@@ -1,46 +1,47 @@
-import { useState, useEffect } from 'react'
-import { Mail, Send, Paperclip, Eye, Loader2, AlertCircle, CheckCircle, X } from 'lucide-react'
-import Modal from '../shared/Modal'
-import { emailService } from '../../services/emailService'
-import { pdfService } from '../../services/pdfService'
-import { supabase } from '../../lib/supabaseClient'
-import { useAuth } from '../../context/AuthContext'
-import { useApp } from '../../context/AppContext'
-import logger from '../../utils/logger'
+import { useState, useEffect } from 'react';
+import DOMPurify from 'dompurify';
+import { Mail, Send, Paperclip, Eye, Loader2, AlertCircle, CheckCircle, X } from 'lucide-react';
+import Modal from '../shared/Modal';
+import { emailService } from '../../services/emailService';
+import { pdfService } from '../../services/pdfService';
+import { supabase } from '../../lib/supabaseClient';
+import { useAuth } from '../../context/AuthContext';
+import { useApp } from '../../context/AppContext';
+import logger from '../../utils/logger';
 
 const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
-  const { user } = useAuth()
-  const { settings } = useApp()
-  const [emailSettings, setEmailSettings] = useState(null)
+  const { user } = useAuth();
+  const { settings } = useApp();
+  const [emailSettings, setEmailSettings] = useState(null);
   const [formData, setFormData] = useState({
     to: '',
     cc: '',
     subject: 'Rechnung {{invoice_number}}',
     body: '',
-    attachPdf: true
-  })
-  const [sending, setSending] = useState(false)
-  const [previewing, setPreviewing] = useState(false)
-  const [preview, setPreview] = useState(null)
-  const [error, setError] = useState(null)
-  const [success, setSuccess] = useState(false)
-  const [serviceAvailable, setServiceAvailable] = useState(null)
+    attachPdf: true,
+  });
+  const [sending, setSending] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(false);
+  const [serviceAvailable, setServiceAvailable] = useState(null);
 
   useEffect(() => {
     if (isOpen && user) {
-      loadEmailSettings()
-      checkServiceHealth()
+      loadEmailSettings();
+      checkServiceHealth();
       // Pre-fill recipient from customer
       if (invoice?.customer?.email) {
-        setFormData(prev => ({ ...prev, to: invoice.customer.email }))
+        setFormData((prev) => ({ ...prev, to: invoice.customer.email }));
       }
     }
-  }, [isOpen, user, invoice])
+  }, [isOpen, user, invoice]);
 
   const checkServiceHealth = async () => {
-    const available = await emailService.isAvailable()
-    setServiceAvailable(available)
-  }
+    const available = await emailService.isAvailable();
+    setServiceAvailable(available);
+  };
 
   const loadEmailSettings = async () => {
     try {
@@ -48,59 +49,59 @@ const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
         .from('email_settings')
         .select('*')
         .eq('user_id', user.id)
-        .single()
+        .single();
 
       if (error && error.code !== 'PGRST116') {
-        throw error
+        throw error;
       }
 
-      setEmailSettings(data)
+      setEmailSettings(data);
     } catch (err) {
-      logger.error('Error loading email settings:', err)
-      setError('E-Mail-Einstellungen konnten nicht geladen werden')
+      logger.error('Error loading email settings:', err);
+      setError('E-Mail-Einstellungen konnten nicht geladen werden');
     }
-  }
+  };
 
   const handlePreview = async () => {
     try {
-      setPreviewing(true)
-      setError(null)
+      setPreviewing(true);
+      setError(null);
 
       const previewResult = await emailService.generatePreview({
         invoice,
         settings,
         subject: formData.subject,
         body: formData.body || undefined,
-        templateName: formData.body ? undefined : 'default'
-      })
+        templateName: formData.body ? undefined : 'default',
+      });
 
-      setPreview(previewResult)
+      setPreview(previewResult);
     } catch (err) {
-      setError(err.message || 'Vorschau konnte nicht generiert werden')
+      setError(err.message || 'Vorschau konnte nicht generiert werden');
     } finally {
-      setPreviewing(false)
+      setPreviewing(false);
     }
-  }
+  };
 
   const handleSend = async () => {
     if (!emailSettings) {
-      setError('Bitte konfigurieren Sie zuerst Ihre E-Mail-Einstellungen')
-      return
+      setError('Bitte konfigurieren Sie zuerst Ihre E-Mail-Einstellungen');
+      return;
     }
 
     try {
-      setSending(true)
-      setError(null)
+      setSending(true);
+      setError(null);
 
       // PDF generieren wenn gewünscht
-      let pdfBuffer = null
+      let pdfBuffer = null;
       if (formData.attachPdf) {
-        const pdfAvailable = await pdfService.isAvailable()
+        const pdfAvailable = await pdfService.isAvailable();
         if (pdfAvailable) {
-          const pdfBlob = await pdfService.generatePdf(invoice, settings)
-          pdfBuffer = pdfBlob
+          const pdfBlob = await pdfService.generatePdf(invoice, settings);
+          pdfBuffer = pdfBlob;
         } else {
-          setError('PDF-Service nicht verfügbar. E-Mail wird ohne Anhang gesendet.')
+          setError('PDF-Service nicht verfügbar. E-Mail wird ohne Anhang gesendet.');
         }
       }
 
@@ -118,45 +119,50 @@ const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
           from_name: emailSettings.from_name,
           reply_to: emailSettings.reply_to,
           default_cc: emailSettings.default_cc,
-          default_bcc: emailSettings.default_bcc
+          default_bcc: emailSettings.default_bcc,
         },
         userId: user.id,
         to: formData.to,
-        cc: formData.cc ? formData.cc.split(',').map(e => e.trim()).filter(Boolean) : [],
+        cc: formData.cc
+          ? formData.cc
+              .split(',')
+              .map((e) => e.trim())
+              .filter(Boolean)
+          : [],
         subject: formData.subject,
         body: formData.body || undefined,
         attachPdf: formData.attachPdf,
-        pdfBuffer
-      })
+        pdfBuffer,
+      });
 
-      setSuccess(true)
+      setSuccess(true);
       setTimeout(() => {
-        onClose()
-        setSuccess(false)
+        onClose();
+        setSuccess(false);
         setFormData({
           to: '',
           cc: '',
           subject: 'Rechnung {{invoice_number}}',
           body: '',
-          attachPdf: true
-        })
-        setPreview(null)
-      }, 2000)
+          attachPdf: true,
+        });
+        setPreview(null);
+      }, 2000);
     } catch (err) {
-      setError(err.message || 'E-Mail konnte nicht gesendet werden')
+      setError(err.message || 'E-Mail konnte nicht gesendet werden');
     } finally {
-      setSending(false)
+      setSending(false);
     }
-  }
+  };
 
   const handleClose = () => {
-    setPreview(null)
-    setError(null)
-    setSuccess(false)
-    onClose()
-  }
+    setPreview(null);
+    setError(null);
+    setSuccess(false);
+    onClose();
+  };
 
-  if (!invoice) return null
+  if (!invoice) return null;
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="E-Mail senden" size="lg">
@@ -165,7 +171,10 @@ const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
         {serviceAvailable === false && (
           <div className="bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <AlertCircle className="text-yellow-600 dark:text-yellow-400 flex-shrink-0" size={20} />
+              <AlertCircle
+                className="text-yellow-600 dark:text-yellow-400 flex-shrink-0"
+                size={20}
+              />
               <p className="text-sm text-yellow-700 dark:text-yellow-300">
                 E-Mail-Service nicht verfügbar
               </p>
@@ -177,7 +186,10 @@ const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
         {!emailSettings && serviceAvailable && (
           <div className="bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <AlertCircle className="text-yellow-600 dark:text-yellow-400 flex-shrink-0" size={20} />
+              <AlertCircle
+                className="text-yellow-600 dark:text-yellow-400 flex-shrink-0"
+                size={20}
+              />
               <div>
                 <p className="text-sm font-medium text-yellow-900 dark:text-yellow-200">
                   E-Mail noch nicht konfiguriert
@@ -214,7 +226,9 @@ const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
           <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
             <Mail size={16} />
             <span>Rechnung:</span>
-            <span className="font-medium text-gray-900 dark:text-white">{invoice.invoice_number}</span>
+            <span className="font-medium text-gray-900 dark:text-white">
+              {invoice.invoice_number}
+            </span>
             {invoice.customer?.company && (
               <>
                 <span>-</span>
@@ -299,7 +313,10 @@ const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
               onChange={(e) => setFormData({ ...formData, attachPdf: e.target.checked })}
               className="rounded border-gray-300 dark:border-gray-600 text-primary focus:ring-primary"
             />
-            <label htmlFor="attachPdf" className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+            <label
+              htmlFor="attachPdf"
+              className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"
+            >
               <Paperclip size={16} />
               Rechnung als PDF anhängen
             </label>
@@ -324,7 +341,7 @@ const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
               </div>
               <div
                 className="prose prose-sm dark:prose-invert max-w-none"
-                dangerouslySetInnerHTML={{ __html: preview.body }}
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(preview.body) }}
               />
             </div>
           </div>
@@ -362,7 +379,7 @@ const SendEmailDialog = ({ isOpen, onClose, invoice }) => {
         </div>
       </div>
     </Modal>
-  )
-}
+  );
+};
 
-export default SendEmailDialog
+export default SendEmailDialog;

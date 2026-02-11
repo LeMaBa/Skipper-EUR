@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { requireOwnership } = require('@skipper/auth');
 const { emailSender, EmailSender } = require('../services/emailSender');
 const { verifyConnection } = require('../services/smtpClient');
 const { emailLogger } = require('../services/emailLogger');
@@ -12,14 +13,16 @@ const { encrypt } = require('../utils/encryption');
  */
 router.post('/send', async (req, res) => {
   try {
-    const { invoice, settings, userId, to, cc, bcc, subject, body, attachPdf, pdfBuffer, dunningData } = req.body;
+    const { invoice, settings, to, cc, bcc, subject, body, attachPdf, pdfBuffer, dunningData } =
+      req.body;
+    const userId = req.user.id;
 
     // Validate request
     const validation = validateSendRequest({ invoice, settings, to, subject, cc, bcc });
     if (!validation.valid) {
       return res.status(400).json({
         success: false,
-        error: validation.errors.join(', ')
+        error: validation.errors.join(', '),
       });
     }
 
@@ -28,7 +31,7 @@ router.post('/send', async (req, res) => {
     if (!smtpValidation.valid) {
       return res.status(400).json({
         success: false,
-        error: 'SMTP not configured: ' + smtpValidation.errors.join(', ')
+        error: 'SMTP not configured: ' + smtpValidation.errors.join(', '),
       });
     }
 
@@ -46,25 +49,25 @@ router.post('/send', async (req, res) => {
       settings,
       attachPdf,
       pdfBuffer: pdfBuffer ? Buffer.from(pdfBuffer, 'base64') : null,
-      dunningData: dunningData || null
+      dunningData: dunningData || null,
     });
 
     if (!result.success) {
       return res.status(500).json({
         success: false,
-        error: result.error
+        error: result.error,
       });
     }
 
     res.json({
       success: true,
-      messageId: result.messageId
+      messageId: result.messageId,
     });
   } catch (error) {
-    console.error('Send email error:', error);
+    (req.log || console).error({ err: error }, 'Send email error');
     res.status(500).json({
       success: false,
-      error: error.message || 'Failed to send email'
+      error: error.message || 'Failed to send email',
     });
   }
 });
@@ -80,7 +83,7 @@ router.post('/preview', (req, res) => {
     if (!invoice) {
       return res.status(400).json({
         success: false,
-        error: 'Invoice data is required'
+        error: 'Invoice data is required',
       });
     }
 
@@ -90,18 +93,18 @@ router.post('/preview', (req, res) => {
       subject: subject || 'Rechnung {{invoice_number}}',
       body,
       templateName,
-      dunningData: dunningData || null
+      dunningData: dunningData || null,
     });
 
     res.json({
       success: true,
-      preview
+      preview,
     });
   } catch (error) {
-    console.error('Preview error:', error);
+    (req.log || console).error({ err: error }, 'Preview error');
     res.status(500).json({
       success: false,
-      error: error.message || 'Failed to generate preview'
+      error: error.message || 'Failed to generate preview',
     });
   }
 });
@@ -119,7 +122,7 @@ router.post('/verify-smtp', async (req, res) => {
     if (!validation.valid) {
       return res.status(400).json({
         success: false,
-        error: validation.errors.join(', ')
+        error: validation.errors.join(', '),
       });
     }
 
@@ -129,19 +132,19 @@ router.post('/verify-smtp', async (req, res) => {
     if (!result.success) {
       return res.status(400).json({
         success: false,
-        error: result.error
+        error: result.error,
       });
     }
 
     res.json({
       success: true,
-      message: 'SMTP connection verified successfully'
+      message: 'SMTP connection verified successfully',
     });
   } catch (error) {
-    console.error('SMTP verification error:', error);
+    (req.log || console).error({ err: error }, 'SMTP verification error');
     res.status(500).json({
       success: false,
-      error: error.message || 'SMTP verification failed'
+      error: error.message || 'SMTP verification failed',
     });
   }
 });
@@ -157,7 +160,7 @@ router.post('/encrypt-password', (req, res) => {
     if (!password) {
       return res.status(400).json({
         success: false,
-        error: 'Password is required'
+        error: 'Password is required',
       });
     }
 
@@ -165,13 +168,13 @@ router.post('/encrypt-password', (req, res) => {
 
     res.json({
       success: true,
-      encrypted
+      encrypted,
     });
   } catch (error) {
-    console.error('Encryption error:', error);
+    (req.log || console).error({ err: error }, 'Encryption error');
     res.status(500).json({
       success: false,
-      error: 'Failed to encrypt password'
+      error: 'Failed to encrypt password',
     });
   }
 });
@@ -188,13 +191,13 @@ router.get('/logs/:invoiceId', async (req, res) => {
 
     res.json({
       success: true,
-      logs
+      logs,
     });
   } catch (error) {
-    console.error('Fetch logs error:', error);
+    (req.log || console).error({ err: error }, 'Fetch logs error');
     res.status(500).json({
       success: false,
-      error: 'Failed to fetch email logs'
+      error: 'Failed to fetch email logs',
     });
   }
 });
@@ -203,7 +206,7 @@ router.get('/logs/:invoiceId', async (req, res) => {
  * GET /api/email/logs/user/:userId
  * Get email logs for a user
  */
-router.get('/logs/user/:userId', async (req, res) => {
+router.get('/logs/user/:userId', requireOwnership(), async (req, res) => {
   try {
     const { userId } = req.params;
     const { limit = 50 } = req.query;
@@ -212,13 +215,13 @@ router.get('/logs/user/:userId', async (req, res) => {
 
     res.json({
       success: true,
-      logs
+      logs,
     });
   } catch (error) {
-    console.error('Fetch user logs error:', error);
+    (req.log || console).error({ err: error }, 'Fetch user logs error');
     res.status(500).json({
       success: false,
-      error: 'Failed to fetch email logs'
+      error: 'Failed to fetch email logs',
     });
   }
 });

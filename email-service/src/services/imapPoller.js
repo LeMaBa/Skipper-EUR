@@ -1,5 +1,8 @@
 const { fetchNewMessages } = require('./imapClient');
 const { supabase } = require('./supabaseClient');
+const { createLogger } = require('@skipper/observability');
+
+const logger = createLogger('imap-poller');
 
 // Aktive Poller pro User
 const activePollers = new Map();
@@ -13,21 +16,24 @@ function startPolling(userId, imapConfig) {
 
   const intervalMs = (imapConfig.imap_poll_interval || 300) * 1000;
 
-  console.log(`IMAP-Polling gestartet für User ${userId} (alle ${imapConfig.imap_poll_interval || 300}s)`);
+  logger.info(
+    { userId, intervalSec: imapConfig.imap_poll_interval || 300 },
+    'IMAP polling started'
+  );
 
   const intervalId = setInterval(async () => {
     try {
-      console.log(`IMAP-Poll für User ${userId}...`);
+      logger.debug({ userId }, 'IMAP poll tick');
       const result = await fetchNewMessages(userId, imapConfig);
 
       if (result.fetched > 0) {
-        console.log(`IMAP-Poll: ${result.fetched} neue Nachrichten für User ${userId}`);
+        logger.info({ userId, fetched: result.fetched }, 'IMAP poll: new messages');
       }
       if (result.errors.length > 0) {
-        console.warn(`IMAP-Poll Fehler für User ${userId}:`, result.errors);
+        logger.warn({ userId, errors: result.errors }, 'IMAP poll errors');
       }
     } catch (error) {
-      console.error(`IMAP-Poll Fehler für User ${userId}:`, error.message);
+      logger.error({ userId, err: error }, 'IMAP poll error');
     }
   }, intervalMs);
 
@@ -42,7 +48,7 @@ function stopPolling(userId) {
   if (intervalId) {
     clearInterval(intervalId);
     activePollers.delete(userId);
-    console.log(`IMAP-Polling gestoppt für User ${userId}`);
+    logger.info({ userId }, 'IMAP polling stopped');
   }
 }
 
@@ -52,7 +58,7 @@ function stopPolling(userId) {
 function stopAll() {
   for (const [userId, intervalId] of activePollers) {
     clearInterval(intervalId);
-    console.log(`IMAP-Polling gestoppt für User ${userId}`);
+    logger.info({ userId }, 'IMAP polling stopped');
   }
   activePollers.clear();
 }
@@ -62,7 +68,7 @@ function stopAll() {
  */
 async function initializeActivePollers() {
   if (!supabase) {
-    console.log('Supabase nicht konfiguriert - IMAP-Polling übersprungen');
+    logger.info('Supabase not configured - IMAP polling skipped');
     return;
   }
 
@@ -73,16 +79,16 @@ async function initializeActivePollers() {
       .eq('imap_enabled', true);
 
     if (error) {
-      console.error('Fehler beim Laden der IMAP-Konfigurationen:', error.message);
+      logger.error({ err: error }, 'Failed to load IMAP configurations');
       return;
     }
 
     if (!configs || configs.length === 0) {
-      console.log('Keine aktiven IMAP-Konfigurationen gefunden');
+      logger.info('No active IMAP configurations found');
       return;
     }
 
-    console.log(`${configs.length} aktive IMAP-Konfiguration(en) gefunden, starte Polling...`);
+    logger.info({ count: configs.length }, 'Active IMAP configurations found, starting polling');
 
     for (const config of configs) {
       if (config.imap_host && config.imap_user) {
@@ -90,7 +96,7 @@ async function initializeActivePollers() {
       }
     }
   } catch (error) {
-    console.error('Fehler beim Initialisieren der IMAP-Poller:', error.message);
+    logger.error({ err: error }, 'Failed to initialize IMAP pollers');
   }
 }
 
@@ -98,5 +104,5 @@ module.exports = {
   startPolling,
   stopPolling,
   stopAll,
-  initializeActivePollers
+  initializeActivePollers,
 };

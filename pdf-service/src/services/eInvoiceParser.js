@@ -51,7 +51,7 @@ function extractFromNameTree(efTree, pdfDoc) {
     }
 
     const nameLower = name.toLowerCase();
-    if (knownNames.some(k => nameLower.includes(k)) || nameLower.endsWith('.xml')) {
+    if (knownNames.some((k) => nameLower.includes(k)) || nameLower.endsWith('.xml')) {
       const filespec = pdfDoc.context.lookup(entries[i + 1]);
       const xml = extractStreamFromFilespec(filespec, pdfDoc);
       if (xml) return xml;
@@ -104,13 +104,16 @@ function parseCiiInvoice(xmlString) {
     ignoreAttributes: false,
     attributeNamePrefix: '@_',
     removeNSPrefix: true,
+    // SEC-07: Disable entity processing to prevent XXE attacks
+    processEntities: false,
+    htmlEntities: false,
     isArray: (name) => {
       return [
         'IncludedSupplyChainTradeLineItem',
         'SpecifiedTaxRegistration',
-        'ApplicableTradeTax'
+        'ApplicableTradeTax',
       ].includes(name);
-    }
+    },
   });
 
   const doc = parser.parse(xmlString);
@@ -148,7 +151,7 @@ function parseCiiInvoice(xmlString) {
     postal_code: sellerAddress.PostcodeCode || '',
     city: sellerAddress.CityName || '',
     country: sellerAddress.CountryID || '',
-    tax_id: extractTaxId(sellerTaxRegs)
+    tax_id: extractTaxId(sellerTaxRegs),
   };
 
   // Buyer
@@ -158,7 +161,9 @@ function parseCiiInvoice(xmlString) {
   // Betraege
   const grandTotal = parseFloat(monetarySummation.GrandTotalAmount || 0);
   const taxTotal = parseFloat(monetarySummation.TaxTotalAmount || 0);
-  const netTotal = parseFloat(monetarySummation.TaxBasisTotalAmount || monetarySummation.LineTotalAmount || 0);
+  const netTotal = parseFloat(
+    monetarySummation.TaxBasisTotalAmount || monetarySummation.LineTotalAmount || 0
+  );
 
   // Waehrung
   const currency = settlement.InvoiceCurrencyCode || 'EUR';
@@ -180,10 +185,10 @@ function parseCiiInvoice(xmlString) {
       address: buyerAddress.LineOne || '',
       postal_code: buyerAddress.PostcodeCode || '',
       city: buyerAddress.CityName || '',
-      country: buyerAddress.CountryID || ''
+      country: buyerAddress.CountryID || '',
     },
     line_items: lineItems,
-    type_code: typeCode
+    type_code: typeCode,
   };
 }
 
@@ -195,9 +200,12 @@ function parseUblInvoice(xmlString) {
     ignoreAttributes: false,
     attributeNamePrefix: '@_',
     removeNSPrefix: true,
+    // SEC-07: Disable entity processing to prevent XXE attacks
+    processEntities: false,
+    htmlEntities: false,
     isArray: (name) => {
       return ['InvoiceLine', 'CreditNoteLine', 'TaxSubtotal'].includes(name);
-    }
+    },
   });
 
   const doc = parser.parse(xmlString);
@@ -218,7 +226,7 @@ function parseUblInvoice(xmlString) {
     postal_code: supplierAddress.PostalZone || '',
     city: supplierAddress.CityName || '',
     country: supplierAddress.Country?.IdentificationCode || '',
-    tax_id: supplierParty.PartyTaxScheme?.CompanyID || ''
+    tax_id: supplierParty.PartyTaxScheme?.CompanyID || '',
   };
 
   // Buyer
@@ -227,24 +235,37 @@ function parseUblInvoice(xmlString) {
 
   // Betraege
   const legalTotal = root.LegalMonetaryTotal || {};
-  const grandTotal = parseFloat(legalTotal.TaxInclusiveAmount?.['#text'] || legalTotal.TaxInclusiveAmount || legalTotal.PayableAmount?.['#text'] || legalTotal.PayableAmount || 0);
+  const grandTotal = parseFloat(
+    legalTotal.TaxInclusiveAmount?.['#text'] ||
+      legalTotal.TaxInclusiveAmount ||
+      legalTotal.PayableAmount?.['#text'] ||
+      legalTotal.PayableAmount ||
+      0
+  );
   const taxTotal = parseFloat(root.TaxTotal?.TaxAmount?.['#text'] || root.TaxTotal?.TaxAmount || 0);
-  const netTotal = parseFloat(legalTotal.TaxExclusiveAmount?.['#text'] || legalTotal.TaxExclusiveAmount || 0);
+  const netTotal = parseFloat(
+    legalTotal.TaxExclusiveAmount?.['#text'] || legalTotal.TaxExclusiveAmount || 0
+  );
 
   // Waehrung
   const currency = root.DocumentCurrencyCode || 'EUR';
 
   // Positionen
   const lines = root.InvoiceLine || root.CreditNoteLine || [];
-  const lineItems = (Array.isArray(lines) ? lines : [lines]).filter(Boolean).map(line => {
+  const lineItems = (Array.isArray(lines) ? lines : [lines]).filter(Boolean).map((line) => {
     const price = line.Price?.PriceAmount?.['#text'] || line.Price?.PriceAmount || 0;
-    const qty = line.InvoicedQuantity?.['#text'] || line.InvoicedQuantity || line.CreditedQuantity?.['#text'] || line.CreditedQuantity || 1;
+    const qty =
+      line.InvoicedQuantity?.['#text'] ||
+      line.InvoicedQuantity ||
+      line.CreditedQuantity?.['#text'] ||
+      line.CreditedQuantity ||
+      1;
     const total = line.LineExtensionAmount?.['#text'] || line.LineExtensionAmount || 0;
     return {
       description: line.Item?.Name || '',
       quantity: parseFloat(qty),
       unit_price: parseFloat(price),
-      total: parseFloat(total)
+      total: parseFloat(total),
     };
   });
 
@@ -262,10 +283,10 @@ function parseUblInvoice(xmlString) {
       address: customerAddress.StreetName || '',
       postal_code: customerAddress.PostalZone || '',
       city: customerAddress.CityName || '',
-      country: customerAddress.Country?.IdentificationCode || ''
+      country: customerAddress.Country?.IdentificationCode || '',
     },
     line_items: lineItems,
-    type_code: String(typeCode)
+    type_code: String(typeCode),
   };
 }
 
@@ -293,7 +314,7 @@ function extractTaxId(taxRegs) {
   for (const reg of taxRegs) {
     const id = reg?.ID;
     if (!id) continue;
-    const value = typeof id === 'object' ? (id['#text'] || id.value || '') : String(id);
+    const value = typeof id === 'object' ? id['#text'] || id.value || '' : String(id);
     if (value) return value;
   }
   return '';
@@ -304,7 +325,7 @@ function extractTaxId(taxRegs) {
  */
 function parseLineItems(items) {
   if (!Array.isArray(items)) items = [items].filter(Boolean);
-  return items.map(item => {
+  return items.map((item) => {
     const product = item.SpecifiedTradeProduct || {};
     const lineAgreement = item.SpecifiedLineTradeAgreement || {};
     const lineDelivery = item.SpecifiedLineTradeDelivery || {};
@@ -312,14 +333,18 @@ function parseLineItems(items) {
 
     const netPrice = lineAgreement.NetPriceProductTradePrice?.ChargeAmount || 0;
     const quantity = lineDelivery.BilledQuantity || 1;
-    const qtyValue = typeof quantity === 'object' ? (quantity['#text'] || quantity.value || 1) : quantity;
-    const total = lineSettlement.SpecifiedTradeSettlementLineMonetarySummation?.LineTotalAmount || 0;
+    const qtyValue =
+      typeof quantity === 'object' ? quantity['#text'] || quantity.value || 1 : quantity;
+    const total =
+      lineSettlement.SpecifiedTradeSettlementLineMonetarySummation?.LineTotalAmount || 0;
 
     return {
       description: product.Name || '',
       quantity: parseFloat(qtyValue),
-      unit_price: parseFloat(typeof netPrice === 'object' ? (netPrice['#text'] || netPrice.value || 0) : netPrice),
-      total: parseFloat(typeof total === 'object' ? (total['#text'] || total.value || 0) : total)
+      unit_price: parseFloat(
+        typeof netPrice === 'object' ? netPrice['#text'] || netPrice.value || 0 : netPrice
+      ),
+      total: parseFloat(typeof total === 'object' ? total['#text'] || total.value || 0 : total),
     };
   });
 }
@@ -358,7 +383,7 @@ async function processEInvoice(fileBuffer, originalName) {
         success: false,
         data: null,
         format: null,
-        errors: ['Kein eingebettetes ZUGFeRD/Factur-X XML gefunden']
+        errors: ['Kein eingebettetes ZUGFeRD/Factur-X XML gefunden'],
       };
     }
   } else if (isXml) {
@@ -368,7 +393,7 @@ async function processEInvoice(fileBuffer, originalName) {
       success: false,
       data: null,
       format: null,
-      errors: ['Nur PDF- und XML-Dateien sind erlaubt']
+      errors: ['Nur PDF- und XML-Dateien sind erlaubt'],
     };
   }
 
@@ -386,7 +411,7 @@ async function processEInvoice(fileBuffer, originalName) {
         success: false,
         data: null,
         format: null,
-        errors: ['XML konnte nicht gelesen werden — weder CII noch UBL Format erkannt']
+        errors: ['XML konnte nicht gelesen werden — weder CII noch UBL Format erkannt'],
       };
     }
   } catch (err) {
@@ -394,7 +419,7 @@ async function processEInvoice(fileBuffer, originalName) {
       success: false,
       data: null,
       format,
-      errors: [`XML konnte nicht gelesen werden: ${err.message}`]
+      errors: [`XML konnte nicht gelesen werden: ${err.message}`],
     };
   }
 
@@ -408,7 +433,7 @@ async function processEInvoice(fileBuffer, originalName) {
     success: true,
     data,
     format,
-    errors
+    errors,
   };
 }
 
@@ -417,5 +442,5 @@ module.exports = {
   parseCiiInvoice,
   parseUblInvoice,
   processEInvoice,
-  detectXmlFormat
+  detectXmlFormat,
 };

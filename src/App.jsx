@@ -16,43 +16,46 @@ import ExportPage from './pages/ExportPage';
 import TemplatesPage from './pages/TemplatesPage';
 import InboxPage from './pages/InboxPage';
 import OfflineBanner from './components/shared/OfflineBanner';
+import ErrorBoundary from './components/shared/ErrorBoundary';
 
 function App() {
   return (
-    <ThemeProvider>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppProvider>
-          <OfflineBanner />
-          <Routes>
-            {/* Public Route */}
-            <Route path="/login" element={<LoginPage />} />
+    <ErrorBoundary>
+      <ThemeProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppProvider>
+              <OfflineBanner />
+              <Routes>
+                {/* Public Route */}
+                <Route path="/login" element={<LoginPage />} />
 
-            {/* Protected Routes */}
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <Layout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<DashboardPage />} />
-              <Route path="income" element={<IncomePage />} />
-              <Route path="expenses" element={<ExpensesPage />} />
-              <Route path="inbox" element={<InboxPage />} />
-              <Route path="customers" element={<CustomersPage />} />
-              <Route path="quotes" element={<QuotesPage />} />
-              <Route path="invoices" element={<InvoicesPage />} />
-              <Route path="settings" element={<SettingsPage />} />
-              <Route path="templates" element={<TemplatesPage />} />
-              <Route path="export" element={<ExportPage />} />
-            </Route>
-          </Routes>
-          </AppProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </ThemeProvider>
+                {/* Protected Routes */}
+                <Route
+                  path="/"
+                  element={
+                    <ProtectedRoute>
+                      <Layout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<DashboardPage />} />
+                  <Route path="income" element={<IncomePage />} />
+                  <Route path="expenses" element={<ExpensesPage />} />
+                  <Route path="inbox" element={<InboxPage />} />
+                  <Route path="customers" element={<CustomersPage />} />
+                  <Route path="quotes" element={<QuotesPage />} />
+                  <Route path="invoices" element={<InvoicesPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
+                  <Route path="templates" element={<TemplatesPage />} />
+                  <Route path="export" element={<ExportPage />} />
+                </Route>
+              </Routes>
+            </AppProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 

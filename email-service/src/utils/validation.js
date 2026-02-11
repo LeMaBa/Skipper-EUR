@@ -5,7 +5,10 @@
  */
 function isValidEmail(email) {
   if (!email || typeof email !== 'string') return false;
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (email.length > 254) return false;
+  // SEC-19: Stricter email validation
+  const emailRegex =
+    /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
   return emailRegex.test(email);
 }
 
@@ -43,7 +46,7 @@ function validateSmtpConfig(config) {
 
   return {
     valid: errors.length === 0,
-    errors
+    errors,
   };
 }
 
@@ -91,7 +94,7 @@ function validateSendRequest(data) {
 
   return {
     valid: errors.length === 0,
-    errors
+    errors,
   };
 }
 
@@ -125,7 +128,7 @@ function validateImapConfig(config) {
 
   return {
     valid: errors.length === 0,
-    errors
+    errors,
   };
 }
 
@@ -133,5 +136,5 @@ module.exports = {
   isValidEmail,
   validateSmtpConfig,
   validateSendRequest,
-  validateImapConfig
+  validateImapConfig,
 };

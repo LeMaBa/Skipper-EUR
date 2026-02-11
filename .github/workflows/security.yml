@@ -60,10 +60,27 @@ jobs:
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
 
-  # Job 3: Docker Image Scan
+  # Job 3: Docker Image Scan (Matrix)
   docker-image-scan:
-    name: Scan Latest Docker Image
+    name: Scan ${{ matrix.service }} Image
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: frontend
+            dockerfile: Dockerfile
+            context: .
+          - service: pdf-service
+            dockerfile: pdf-service/Dockerfile
+            context: .
+          - service: email-service
+            dockerfile: email-service/Dockerfile
+            context: .
+          - service: ocr-service
+            dockerfile: ocr-service/Dockerfile
+            context: .
 
     steps:
       - name: Checkout Code
@@ -75,16 +92,17 @@ jobs:
       - name: Build Docker Image
         uses: docker/build-push-action@v5
         with:
-          context: .
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
           push: false
           load: true
-          tags: skipper-eur:security-scan
-          cache-from: type=gha
+          tags: skipper-eur-${{ matrix.service }}:security-scan
+          cache-from: type=gha,scope=${{ matrix.service }}
 
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: skipper-eur:security-scan
+          image-ref: skipper-eur-${{ matrix.service }}:security-scan
           format: 'table'
           severity: 'CRITICAL,HIGH,MEDIUM'
           exit-code: '0'
@@ -92,14 +110,15 @@ jobs:
       - name: Run Trivy Vulnerability Scanner (SARIF)
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: skipper-eur:security-scan
+          image-ref: skipper-eur-${{ matrix.service }}:security-scan
           format: 'sarif'
-          output: 'trivy-results.sarif'
+          output: 'trivy-results-${{ matrix.service }}.sarif'
 
       - name: Upload Trivy Results
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: 'trivy-results.sarif'
+          sarif_file: 'trivy-results-${{ matrix.service }}.sarif'
+          category: 'trivy-weekly-${{ matrix.service }}'
 
   # Job 4: Secret Scanning
   secret-scan:
