@@ -157,6 +157,14 @@ Eine moderne Web-Applikation zur Verwaltung von Einnahmen, Ausgaben und Rechnung
 - **Dashboard-Widget** "Offene Mahnungen" für schnelle Übersicht
 - **Duplikat-Schutz**: Jede Stufe kann pro Rechnung nur einmal versendet werden
 
+#### 📊 Observability & Monitoring
+- **Strukturiertes Logging** mit Pino (JSON-Format, Request-IDs, Log-Level)
+- **Prometheus-Metriken** für alle Services (HTTP + Business-Metriken)
+- **Grafana-Dashboards** vorkonfiguriert (Service Health, Request Rates, Latenz)
+- **React Error Boundary** mit automatischem Error-Reporting
+- **Web Vitals** Monitoring (LCP, FID, CLS)
+- **Erweiterte Health-Checks** mit Dependency-Status
+
 #### 📤 Daten-Export
 - **CSV-Export** für Einnahmen und Ausgaben
 - **Excel-Export** (XLSX) mit Formatierung
@@ -257,6 +265,13 @@ Eine moderne Web-Applikation zur Verwaltung von Einnahmen, Ausgaben und Rechnung
 - **OCR-API** - Node.js Service zur Orchestrierung
 - **PDF-Service** - Puppeteer-basierte PDF-Generierung + ZUGFeRD (pdf-lib)
 - **Email-Service** - Nodemailer-basierter E-Mail-Versand + IMAP-Posteingang (ImapFlow)
+
+### Monitoring
+- **Prometheus** - Metriken-Sammlung und Alerting
+- **Grafana** - Dashboards und Visualisierung
+- **Pino** - Strukturiertes JSON-Logging
+- **prom-client** - Prometheus-Metriken für Node.js
+- **web-vitals** - Frontend Performance Monitoring
 
 ---
 
@@ -360,6 +375,15 @@ curl http://localhost:3002/health  # PDF-Service
 curl http://localhost:3003/health  # Email-Service
 ```
 
+#### Monitoring Services
+```bash
+# Prometheus + Grafana starten
+docker-compose up -d prometheus grafana
+
+# Grafana öffnen (Login: admin / skipper)
+# http://localhost:3100
+```
+
 **Ressourcen-Anforderungen:**
 | Service | RAM | Port | Funktion |
 |---------|-----|------|----------|
@@ -368,6 +392,8 @@ curl http://localhost:3003/health  # Email-Service
 | OCR-API | ~256 MB | 3001 | Orchestrierung |
 | PDF-Service | ~1 GB | 3002 | PDF-Generierung |
 | Email-Service | ~256 MB | 3003 | E-Mail-Versand & IMAP-Posteingang |
+| Prometheus | ~256 MB | 9090 | Metriken-Sammlung |
+| Grafana | ~256 MB | 3100 | Dashboards & Visualisierung |
 
 ---
 
@@ -379,9 +405,54 @@ npm run build
 npm run preview  # Lokale Preview
 ```
 
-### Empfohlene Plattformen
+### Docker Deployment (empfohlen)
 
-#### Vercel (empfohlen)
+Alle Services werden als Container-Images über GitHub Container Registry (GHCR) bereitgestellt. Bei jedem Release (`v*.*.*` Tag) werden 4 Images automatisch gebaut und gepusht:
+
+| Image | Beschreibung |
+|-------|-------------|
+| `ghcr.io/lemaba/skipper-eur/frontend` | Nginx + React Frontend |
+| `ghcr.io/lemaba/skipper-eur/pdf-service` | PDF-Generierung & ZUGFeRD |
+| `ghcr.io/lemaba/skipper-eur/email-service` | E-Mail-Versand & IMAP |
+| `ghcr.io/lemaba/skipper-eur/ocr-service` | OCR Beleg-Erkennung |
+
+#### Schnellstart mit Release-Paket
+```bash
+# Download deployment package
+wget https://github.com/LeMaBa/Skipper-EUR/releases/latest/download/skipper-eur-<VERSION>.tar.gz
+
+# Extract
+tar -xzf skipper-eur-<VERSION>.tar.gz
+
+# Configure
+cp .env.example .env
+# .env bearbeiten (Supabase Credentials, Encryption Key etc.)
+
+# Start (alle Services)
+VERSION=<VERSION> docker compose up -d
+```
+
+#### Manuell mit docker-compose.prod.yml
+```bash
+# Images pullen
+VERSION=1.0.0 docker compose -f docker-compose.prod.yml pull
+
+# Starten
+VERSION=1.0.0 docker compose -f docker-compose.prod.yml up -d
+
+# Logs prüfen
+docker compose -f docker-compose.prod.yml logs -f
+
+# Update auf neue Version
+VERSION=1.1.0 docker compose -f docker-compose.prod.yml pull
+VERSION=1.1.0 docker compose -f docker-compose.prod.yml up -d
+```
+
+Die `VERSION` Environment-Variable steuert welches Image-Tag verwendet wird (default: `latest`).
+
+### Weitere Plattformen (nur Frontend)
+
+#### Vercel
 1. GitHub Repository verbinden
 2. Framework: **Vite**
 3. Environment Variables hinzufügen
@@ -471,9 +542,26 @@ skipper-eur/
 │   ├── index.js            # Express API
 │   └── prompts/
 │       └── extract-receipt.txt
+├── shared/
+│   └── observability/         # Shared Observability Package
+│       ├── package.json
+│       ├── index.js           # Re-Export aller Module
+│       ├── logger.js          # Pino Logger Factory
+│       ├── metrics.js         # Prometheus Metrics Factory
+│       ├── middleware.js      # Express Middleware (RequestID, Logging, Metrics, Error)
+│       └── healthCheck.js     # Health-Check Builder
+├── monitoring/                # Prometheus & Grafana Config
+│   ├── prometheus.yml
+│   └── grafana/
+│       ├── provisioning/
+│       │   ├── datasources/
+│       │   └── dashboards/
+│       └── dashboards/
+│           └── skipper-overview.json
 ├── supabase-migrations/    # SQL Migrationen
 ├── public/                 # Statische Assets & PWA-Icons
-├── docker-compose.yml      # Docker Services
+├── docker-compose.yml      # Docker Services (lokale Entwicklung)
+├── docker-compose.prod.yml # Docker Services (Production, GHCR Images)
 ├── .env                    # Environment Variables (nicht in Git!)
 ├── package.json
 ├── vite.config.js
@@ -741,6 +829,19 @@ A: Ja, über Settings → Manuelles Backup kannst du alle Daten als CSV/JSON exp
 ---
 
 ## 📝 Changelog
+
+### Version 3.0 (2026-02-09)
+- ✨ **Observability & Monitoring** - Strukturiertes Logging, Metriken und Dashboards
+- ✨ Shared Observability Package (@skipper/observability) mit Pino, prom-client
+- ✨ Strukturiertes JSON-Logging mit Request-IDs und Log-Level-Konfiguration
+- ✨ Prometheus-Metriken fuer alle Services (HTTP + Business-Metriken)
+- ✨ React Error Boundary mit automatischem Remote-Reporting
+- ✨ Web Vitals Monitoring (LCP, FID, CLS)
+- ✨ Prometheus + Grafana in Docker-Compose (Ports 9090/3100)
+- ✨ Vorkonfiguriertes Grafana-Dashboard (Service Health, Latenz, Business Metrics)
+- ✨ Erweiterte Health-Checks mit Dependency-Status
+- ✨ Frontend Log-Endpoint mit Rate-Limiting (/api/logs)
+- 🔧 Alle Backend-Services von console.log auf Pino migriert
 
 ### Version 2.9 (2026-02-06)
 - ✨ **Angebote & Kostenvoranschläge** - Kompletter Workflow: Angebot erstellen → versenden → in Rechnung umwandeln

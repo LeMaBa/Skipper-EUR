@@ -410,6 +410,17 @@ Status-Legende:
 - [x] Smooth CSS-Transition (200ms) bei Toggle
 - [x] Header + UserMenu-Dropdown entfernt, in Sidebar integriert
 
+### Observability & Monitoring ✓
+- [x] Shared Observability Package (@skipper/observability) mit Pino, prom-client, uuid
+- [x] Strukturiertes JSON-Logging mit Request-IDs und Log-Level-Konfiguration
+- [x] Prometheus-Metriken fuer alle Services (HTTP + Business-Metriken)
+- [x] React Error Boundary mit automatischem Remote-Reporting
+- [x] Web Vitals Monitoring (LCP, FID, CLS)
+- [x] Prometheus + Grafana in Docker-Compose (Ports 9090/3100)
+- [x] Vorkonfiguriertes Grafana-Dashboard (Service Health, Request Rate, Latenz, Business Metrics)
+- [x] Erweiterte Health-Checks mit Dependency-Status (/health Endpoint)
+- [x] Frontend Log-Endpoint mit Rate-Limiting (/api/logs)
+
 ### Angebote & Kostenvoranschläge ✓
 - [x] Angebots-CRUD (Erstellen, Bearbeiten, Löschen - nur im Status Entwurf)
 - [x] Status-Workflow: Entwurf → Versendet → Angenommen/Abgelehnt/Abgelaufen → Umgewandelt
@@ -440,6 +451,7 @@ Status-Legende:
 | ~~Mahnwesen~~ | ~~Mittel~~ | ~~Mittel~~ | ✅ Fertig |
 | ~~E-Rechnung (ZUGFeRD)~~ | ~~Hoch~~ | ~~Hoch~~ | ✅ Fertig |
 | ~~Mobile Optimierungen~~ | ~~Mittel~~ | ~~Hoch~~ | ✅ Fertig |
+| ~~Observability & Monitoring~~ | ~~Mittel~~ | ~~Hoch~~ | ✅ Fertig |
 | Wiederkehrende Rechnungen | Mittel | Hoch | 🔴 Hoch |
 | ~~Angebote & Kostenvoranschlaege~~ | ~~Mittel~~ | ~~Hoch~~ | ✅ Fertig |
 | Digitales Toernbuch | Mittel | Hoch | 🔴 Hoch |
@@ -457,6 +469,20 @@ Status-Legende:
 | Chartervertragsverwaltung | Hoch | Mittel | 🟢 Spaeter |
 | Kundenportal | Hoch | Mittel | 🟢 Spaeter |
 | Benachrichtigungen | Mittel | Mittel | 🟢 Spaeter |
+
+---
+
+## Phase 10: Observability & Monitoring ✓
+> Strukturiertes Logging, Metriken und Dashboards für alle Services
+
+- [x] Shared Observability Package (@skipper/observability)
+- [x] Strukturiertes Logging mit Pino (JSON, Log-Level, Request-IDs)
+- [x] Prometheus-Metriken (HTTP + Business-Metriken)
+- [x] React Error Boundary mit Remote-Reporting
+- [x] Web Vitals Monitoring (LCP, FID, CLS)
+- [x] Prometheus + Grafana in Docker-Compose
+- [x] Vorkonfigurierte Grafana-Dashboards
+- [x] Erweiterte Health-Checks (Dependency-Status)
 
 ---
 
