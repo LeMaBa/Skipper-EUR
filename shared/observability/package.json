@@ -1,0 +1,15 @@
+{
+  "name": "@skipper/observability",
+  "version": "1.0.0",
+  "description": "Shared observability package for Skipper-EUR services (logging, metrics, middleware)",
+  "main": "index.js",
+  "dependencies": {
+    "pino": "^9.6.0",
+    "pino-pretty": "^13.0.0",
+    "prom-client": "^15.1.0",
+    "uuid": "^11.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

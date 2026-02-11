@@ -1,0 +1,204 @@
+services:
+  skipper-eur:
+    image: ghcr.io/lemaba/skipper-eur/frontend:${VERSION:-latest}
+    container_name: skipper-eur-app
+
+    environment:
+      - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
+      - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+      - VITE_USE_BACKEND_PDF=${VITE_USE_BACKEND_PDF}
+      - VITE_PDF_SERVICE_URL=${VITE_PDF_SERVICE_URL}
+      - VITE_EMAIL_SERVICE_URL=${VITE_EMAIL_SERVICE_URL}
+      - VITE_OCR_API_URL=${VITE_OCR_API_URL}
+
+    ports:
+      - "3000:8080"
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+      - /usr/share/nginx/html/runtime:size=1m
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+    networks:
+      - skipper-network
+
+  # OCR Services
+  paddleocr:
+    image: blazordevlab/paddleocrapi:latest
+    container_name: skipper-paddleocr
+    ports:
+      - "8866:8000"
+    environment:
+      - TZ=Europe/Berlin
+      - OCR_LANGUAGE=german
+    networks:
+      - skipper-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: skipper-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - skipper-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  ocr-api:
+    image: ghcr.io/lemaba/skipper-eur/ocr-service:${VERSION:-latest}
+    container_name: skipper-ocr-api
+    ports:
+      - "3001:3001"
+    environment:
+      - PADDLEOCR_URL=http://paddleocr:8000
+      - OLLAMA_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3.2
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
+    depends_on:
+      - paddleocr
+      - ollama
+    networks:
+      - skipper-network
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+
+  pdf-service:
+    image: ghcr.io/lemaba/skipper-eur/pdf-service:${VERSION:-latest}
+    container_name: skipper-pdf-service
+    ports:
+      - "3002:3002"
+    environment:
+      - SUPABASE_URL=${VITE_SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
+    networks:
+      - skipper-network
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    shm_size: '256m'
+
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  email-service:
+    image: ghcr.io/lemaba/skipper-eur/email-service:${VERSION:-latest}
+    container_name: skipper-email-service
+    ports:
+      - "3003:3003"
+    environment:
+      - SUPABASE_URL=${VITE_SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
+      - ENCRYPTION_KEY=${EMAIL_ENCRYPTION_KEY}
+      - PDF_SERVICE_URL=http://pdf-service:3002
+    networks:
+      - skipper-network
+    restart: unless-stopped
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # Monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: skipper-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - skipper-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: skipper-grafana
+    ports:
+      - "3100:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-skipper}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards
+    networks:
+      - skipper-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+networks:
+  skipper-network:
+    driver: bridge
+
+volumes:
+  ollama_data:
+  prometheus_data:
+  grafana_data:

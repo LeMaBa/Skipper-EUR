@@ -3,12 +3,10 @@ name: CI - Pull Request
 on:
   pull_request:
     branches:
-      - main
-      - develop
+      - master
   push:
     branches:
-      - main
-      - develop
+      - master
 
 jobs:
   # Job 1: Code Quality & Tests
@@ -31,21 +29,43 @@ jobs:
 
       - name: Run Linting
         run: npm run lint
-        continue-on-error: true
 
-      - name: Run Type Check
-        run: npm run type-check
-        continue-on-error: true
-
-      - name: Run Tests
-        run: npm run test
-        continue-on-error: true
+      - name: Run Frontend Tests
+        run: npm run test -- --run
 
       - name: Build Application
         run: npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+  # Job 1b: Backend Tests
+  backend-tests:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        service: [pdf-service, email-service, ocr-service]
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+
+      - name: Install Shared Dependencies
+        run: |
+          cd shared/observability && npm install --omit=dev
+          cd ../auth && npm ci --omit=dev
+
+      - name: Install Service Dependencies
+        working-directory: ${{ matrix.service }}
+        run: npm ci
+
+      - name: Run Tests
+        working-directory: ${{ matrix.service }}
+        run: npm test
 
   # Job 2: Dependency Security Scan
   dependency-scan:
@@ -60,11 +80,28 @@ jobs:
         run: npm audit --audit-level=moderate
         continue-on-error: true
 
-  # Job 3: Docker Build Test
+  # Job 3: Docker Build Test (Matrix)
   docker-build:
-    name: Docker Build Test
+    name: Docker Build ${{ matrix.service }}
     runs-on: ubuntu-latest
     needs: [test]
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: frontend
+            dockerfile: Dockerfile
+            context: .
+          - service: pdf-service
+            dockerfile: pdf-service/Dockerfile
+            context: .
+          - service: email-service
+            dockerfile: email-service/Dockerfile
+            context: .
+          - service: ocr-service
+            dockerfile: ocr-service/Dockerfile
+            context: .
 
     steps:
       - name: Checkout Code
@@ -76,27 +113,48 @@ jobs:
       - name: Build Docker Image
         uses: docker/build-push-action@v5
         with:
-          context: .
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
           push: false
-          tags: skipper-eur:test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          build-args: |
-            VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
-            VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          load: true
+          tags: skipper-eur-${{ matrix.service }}:test
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
-      - name: Test Docker Image
+      - name: Smoke Test (Frontend only)
+        if: matrix.service == 'frontend'
         run: |
-          docker run -d --name test-container -p 8080:80 skipper-eur:test
+          docker run -d --name test-container -p 8080:8080 \
+            -e VITE_SUPABASE_URL=http://test.example.com \
+            -e VITE_SUPABASE_ANON_KEY=test-key \
+            --tmpfs /usr/share/nginx/html/runtime:size=1m \
+            skipper-eur-frontend:test
           sleep 5
           curl -f http://localhost:8080/health || exit 1
           docker stop test-container
 
-  # Job 4: Docker Security Scan (Trivy)
+  # Job 4: Docker Security Scan (Matrix)
   docker-security-scan:
-    name: Docker Security Scan
+    name: Docker Scan ${{ matrix.service }}
     runs-on: ubuntu-latest
     needs: [docker-build]
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: frontend
+            dockerfile: Dockerfile
+            context: .
+          - service: pdf-service
+            dockerfile: pdf-service/Dockerfile
+            context: .
+          - service: email-service
+            dockerfile: email-service/Dockerfile
+            context: .
+          - service: ocr-service
+            dockerfile: ocr-service/Dockerfile
+            context: .
 
     steps:
       - name: Checkout Code
@@ -108,31 +166,33 @@ jobs:
       - name: Build Docker Image for Scanning
         uses: docker/build-push-action@v5
         with:
-          context: .
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
           push: false
           load: true
-          tags: skipper-eur:scan
-          cache-from: type=gha
+          tags: skipper-eur-${{ matrix.service }}:scan
+          cache-from: type=gha,scope=${{ matrix.service }}
 
       - name: Run Trivy Vulnerability Scanner
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: skipper-eur:scan
+          image-ref: skipper-eur-${{ matrix.service }}:scan
           format: 'sarif'
-          output: 'trivy-results.sarif'
+          output: 'trivy-results-${{ matrix.service }}.sarif'
           severity: 'CRITICAL,HIGH'
 
       - name: Upload Trivy Results to GitHub Security
         uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
-          sarif_file: 'trivy-results.sarif'
+          sarif_file: 'trivy-results-${{ matrix.service }}.sarif'
+          category: 'trivy-ci-${{ matrix.service }}'
 
   # Job 5: PR Comment with Build Status
   pr-comment:
     name: PR Status Comment
     runs-on: ubuntu-latest
-    needs: [test, docker-build, docker-security-scan]
+    needs: [test, backend-tests, docker-build, docker-security-scan]
     if: github.event_name == 'pull_request'
 
     steps:
@@ -144,5 +204,5 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: '✅ CI Pipeline erfolgreich durchgelaufen!\n\n- Tests: Passed\n- Docker Build: Passed\n- Security Scan: Passed'
+              body: '✅ CI Pipeline erfolgreich durchgelaufen!\n\n- Frontend Tests: Passed\n- Backend Tests: Passed\n- Docker Build (4 Services): Passed\n- Security Scan (4 Services): Passed'
             })

@@ -13,7 +13,7 @@ router.post('/generate', async (req, res) => {
     if (!invoice) {
       return res.status(400).json({
         success: false,
-        error: 'Invoice data is required'
+        error: 'Invoice data is required',
       });
     }
 
@@ -22,6 +22,10 @@ router.post('/generate', async (req, res) => {
       invoice.documentType = documentType;
     }
 
+    const format = eInvoiceFormat === 'zugferd' ? 'zugferd' : 'standard';
+    const { pdfGeneratedTotal, pdfGenerationDuration } = req.app.locals.metrics;
+    const endTimer = pdfGenerationDuration.startTimer({ format });
+
     let pdfBuffer;
     if (eInvoiceFormat === 'zugferd') {
       pdfBuffer = await pdfGenerator.generateZugferdPdf(invoice, settings, template, styleSettings);
@@ -29,18 +33,22 @@ router.post('/generate', async (req, res) => {
       pdfBuffer = await pdfGenerator.generatePdf(invoice, settings, template, styleSettings);
     }
 
+    endTimer();
+    pdfGeneratedTotal.inc({ format });
+
     const isQuote = documentType === 'quote';
     const filePrefix = isQuote ? 'Angebot' : 'Rechnung';
-    const docNumber = isQuote ? (invoice.quote_number || 'unknown') : (invoice.invoice_number || 'unknown');
+    const docNumber = isQuote
+      ? invoice.quote_number || 'unknown'
+      : invoice.invoice_number || 'unknown';
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filePrefix}_${docNumber}.pdf"`);
     res.send(pdfBuffer);
-
   } catch (error) {
-    console.error('PDF generation error:', error);
+    req.log.error({ err: error }, 'PDF generation error');
     res.status(500).json({
       success: false,
-      error: error.message || 'PDF generation failed'
+      error: error.message || 'PDF generation failed',
     });
   }
 });
@@ -53,7 +61,7 @@ router.post('/preview', async (req, res) => {
     if (!invoice) {
       return res.status(400).json({
         success: false,
-        error: 'Invoice data is required'
+        error: 'Invoice data is required',
       });
     }
 
@@ -65,56 +73,56 @@ router.post('/preview', async (req, res) => {
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
-
   } catch (error) {
-    console.error('HTML preview error:', error);
+    req.log.error({ err: error }, 'HTML preview error');
     res.status(500).json({
       success: false,
-      error: error.message || 'HTML preview generation failed'
+      error: error.message || 'HTML preview generation failed',
     });
   }
 });
 
 // PDF generieren und in Supabase archivieren
 router.post('/archive', async (req, res) => {
-  const { invoice, settings, template, styleSettings, userId, eInvoiceFormat } = req.body;
+  const { invoice, settings, template, styleSettings, eInvoiceFormat } = req.body;
+  const userId = req.user.id;
   let jobId = null;
 
   try {
     if (!invoice) {
       return res.status(400).json({
         success: false,
-        error: 'Invoice data is required'
-      });
-    }
-
-    if (!userId) {
-      return res.status(400).json({
-        success: false,
-        error: 'User ID is required'
+        error: 'Invoice data is required',
       });
     }
 
     if (!supabase) {
       return res.status(503).json({
         success: false,
-        error: 'Supabase not configured on server'
+        error: 'Supabase not configured on server',
       });
     }
 
     // Job tracken
     jobId = jobTracker.start(invoice.invoice_number, userId);
-    console.log(`📄 [${jobId}] Archiving invoice ${invoice.invoice_number}`);
+    req.log.info({ jobId, invoiceNumber: invoice.invoice_number }, 'Archiving invoice');
 
     // PDF generieren
+    const format = eInvoiceFormat === 'zugferd' ? 'zugferd' : 'standard';
+    const { pdfGeneratedTotal, pdfGenerationDuration } = req.app.locals.metrics;
+    const endTimer = pdfGenerationDuration.startTimer({ format });
+
     let pdfBuffer;
     if (eInvoiceFormat === 'zugferd') {
       pdfBuffer = await pdfGenerator.generateZugferdPdf(invoice, settings, template, styleSettings);
-      console.log(`✅ [${jobId}] ZUGFeRD PDF generated, size: ${pdfBuffer.length} bytes`);
+      req.log.info({ jobId, size: pdfBuffer.length }, 'ZUGFeRD PDF generated');
     } else {
       pdfBuffer = await pdfGenerator.generatePdf(invoice, settings, template, styleSettings);
-      console.log(`✅ [${jobId}] PDF generated, size: ${pdfBuffer.length} bytes`);
+      req.log.info({ jobId, size: pdfBuffer.length }, 'PDF generated');
     }
+
+    endTimer();
+    pdfGeneratedTotal.inc({ format });
 
     // Dateiname und Pfad
     const filename = `${(invoice.invoice_number || 'unknown').replace(/\//g, '-')}.pdf`;
@@ -125,42 +133,41 @@ router.post('/archive', async (req, res) => {
       .from('receipts')
       .upload(filePath, pdfBuffer, {
         contentType: 'application/pdf',
-        upsert: true
+        upsert: true,
       });
 
     if (uploadError) {
-      console.error(`❌ [${jobId}] Storage upload failed:`, uploadError);
+      req.log.error({ jobId, err: uploadError }, 'Storage upload failed');
       throw new Error(`Storage upload failed: ${uploadError.message}`);
     }
 
-    console.log(`✅ [${jobId}] Uploaded to storage: ${filePath}`);
+    req.log.info({ jobId, filePath }, 'Uploaded to storage');
 
     // PDF-Pfad in Datenbank speichern
     const { error: dbError } = await supabase
       .from('invoices')
       .update({
         pdf_path: filePath,
-        pdf_generated_at: new Date().toISOString()
+        pdf_generated_at: new Date().toISOString(),
       })
       .eq('id', invoice.id);
 
     if (dbError) {
-      console.error(`❌ [${jobId}] Database update failed:`, dbError);
+      req.log.error({ jobId, err: dbError }, 'Database update failed');
       throw new Error(`Database update failed: ${dbError.message}`);
     }
 
     // Job als erfolgreich markieren
     jobTracker.complete(jobId, filePath);
-    console.log(`✅ [${jobId}] Invoice ${invoice.invoice_number} archived successfully`);
+    req.log.info({ jobId, invoiceNumber: invoice.invoice_number }, 'Invoice archived successfully');
 
     res.json({
       success: true,
       pdfPath: filePath,
-      jobId
+      jobId,
     });
-
   } catch (error) {
-    console.error('Archive error:', error);
+    req.log.error({ err: error, jobId }, 'Archive error');
 
     // Job als fehlgeschlagen markieren
     if (jobId) {
@@ -170,7 +177,7 @@ router.post('/archive', async (req, res) => {
     res.status(500).json({
       success: false,
       error: error.message || 'PDF archiving failed',
-      jobId
+      jobId,
     });
   }
 });
@@ -183,21 +190,23 @@ router.post('/xrechnung', async (req, res) => {
     if (!invoice) {
       return res.status(400).json({
         success: false,
-        error: 'Invoice data is required'
+        error: 'Invoice data is required',
       });
     }
 
     const xml = zugferdService.generateXml(invoice, settings);
 
     res.setHeader('Content-Type', 'application/xml');
-    res.setHeader('Content-Disposition', `attachment; filename="${(invoice.invoice_number || 'unknown').replace(/\//g, '-')}_xrechnung.xml"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${(invoice.invoice_number || 'unknown').replace(/\//g, '-')}_xrechnung.xml"`
+    );
     res.send(xml);
-
   } catch (error) {
-    console.error('XRechnung generation error:', error);
+    req.log.error({ err: error }, 'XRechnung generation error');
     res.status(500).json({
       success: false,
-      error: error.message || 'XRechnung generation failed'
+      error: error.message || 'XRechnung generation failed',
     });
   }
 });
@@ -206,7 +215,7 @@ router.post('/xrechnung', async (req, res) => {
 router.get('/jobs', (req, res) => {
   res.json({
     stats: jobTracker.getStats(),
-    jobs: jobTracker.getAll()
+    jobs: jobTracker.getAll(),
   });
 });
 

@@ -3,25 +3,25 @@ const fs = require('fs');
 const path = require('path');
 
 // Register Handlebars helpers
-Handlebars.registerHelper('formatCurrency', function(amount) {
+Handlebars.registerHelper('formatCurrency', function (amount) {
   if (amount === null || amount === undefined) return '0,00 €';
   return new Intl.NumberFormat('de-DE', {
     style: 'currency',
-    currency: 'EUR'
+    currency: 'EUR',
   }).format(amount);
 });
 
-Handlebars.registerHelper('formatDate', function(dateString) {
+Handlebars.registerHelper('formatDate', function (dateString) {
   if (!dateString) return '';
   const date = new Date(dateString);
   return date.toLocaleDateString('de-DE', {
     day: '2-digit',
     month: '2-digit',
-    year: 'numeric'
+    year: 'numeric',
   });
 });
 
-Handlebars.registerHelper('ifEquals', function(a, b, options) {
+Handlebars.registerHelper('ifEquals', function (a, b, options) {
   return a === b ? options.fn(this) : options.inverse(this);
 });
 
@@ -44,7 +44,17 @@ class TemplateEngine {
       return this.cache.get(templateName);
     }
 
-    const templatePath = path.join(this.templatesDir, `${templateName}.html`);
+    // SEC-02: Path traversal protection
+    if (!templateName || !/^[a-zA-Z0-9_-]+$/.test(templateName)) {
+      throw new Error(`Invalid template name: ${templateName}`);
+    }
+
+    const templatePath = path.resolve(this.templatesDir, `${templateName}.html`);
+    const resolvedDir = path.resolve(this.templatesDir);
+
+    if (!templatePath.startsWith(resolvedDir)) {
+      throw new Error(`Invalid template path: ${templateName}`);
+    }
 
     if (!fs.existsSync(templatePath)) {
       throw new Error(`Template not found: ${templateName}`);
@@ -119,7 +129,7 @@ class TemplateEngine {
 
       // Raw objects for complex templates
       invoice,
-      settings
+      settings,
     };
   }
 
@@ -153,7 +163,7 @@ class TemplateEngine {
       total_fees: totalFees,
       total_with_fees: totalWithFees,
       has_fees: totalFees > 0,
-      new_deadline: dunningData.new_deadline
+      new_deadline: dunningData.new_deadline,
     };
   }
 
@@ -170,5 +180,5 @@ const defaultEngine = new TemplateEngine();
 
 module.exports = {
   TemplateEngine,
-  templateEngine: defaultEngine
+  templateEngine: defaultEngine,
 };

@@ -4,10 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Default Template laden
-const defaultTemplate = fs.readFileSync(
-  path.join(__dirname, '../templates/default.html'),
-  'utf-8'
-);
+const defaultTemplate = fs.readFileSync(path.join(__dirname, '../templates/default.html'), 'utf-8');
 
 // Handlebars Helpers registrieren
 Handlebars.registerHelper('formatDate', (dateString) => {
@@ -16,7 +13,7 @@ Handlebars.registerHelper('formatDate', (dateString) => {
   return date.toLocaleDateString('de-DE', {
     day: '2-digit',
     month: '2-digit',
-    year: 'numeric'
+    year: 'numeric',
   });
 });
 
@@ -25,7 +22,7 @@ Handlebars.registerHelper('formatCurrency', (amount) => {
   const num = parseFloat(amount);
   return num.toLocaleString('de-DE', {
     style: 'currency',
-    currency: 'EUR'
+    currency: 'EUR',
   });
 });
 
@@ -33,19 +30,19 @@ Handlebars.registerHelper('formatNumber', (num) => {
   if (num === null || num === undefined) return '0,00';
   return parseFloat(num).toLocaleString('de-DE', {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2
+    maximumFractionDigits: 2,
   });
 });
 
-Handlebars.registerHelper('ifEquals', function(arg1, arg2, options) {
-  return (arg1 == arg2) ? options.fn(this) : options.inverse(this);
+Handlebars.registerHelper('ifEquals', function (arg1, arg2, options) {
+  return arg1 == arg2 ? options.fn(this) : options.inverse(this);
 });
 
-Handlebars.registerHelper('ifNotEquals', function(arg1, arg2, options) {
-  return (arg1 != arg2) ? options.fn(this) : options.inverse(this);
+Handlebars.registerHelper('ifNotEquals', function (arg1, arg2, options) {
+  return arg1 != arg2 ? options.fn(this) : options.inverse(this);
 });
 
-Handlebars.registerHelper('gt', function(a, b) {
+Handlebars.registerHelper('gt', function (a, b) {
   return a > b;
 });
 
@@ -63,7 +60,7 @@ const defaultStyleSettings = {
   footerLayout: 'columns',
   showBankDetails: true,
   showPageNumbers: true,
-  alternateRowBackground: false
+  alternateRowBackground: false,
 };
 
 // Browser-Instanz (wird lazy initialisiert)
@@ -78,8 +75,13 @@ async function getBrowser() {
         '--no-sandbox',
         '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
-        '--disable-gpu'
-      ]
+        '--disable-gpu',
+        // SEC-13: Additional hardening
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--disable-default-apps',
+        '--js-flags=--max-old-space-size=256',
+      ],
     });
   }
   return browserInstance;
@@ -129,28 +131,32 @@ async function generateHtml(invoice, settings = {}, customTemplate = null, style
   if (settings.bic) bankLines.push(`BIC: ${settings.bic}`);
 
   // Document type labels
-  const documentType = invoice.documentType || 'invoice'
-  const isQuote = documentType === 'quote'
+  const documentType = invoice.documentType || 'invoice';
+  const isQuote = documentType === 'quote';
 
-  const documentLabels = isQuote ? {
-    documentLabel: 'ANGEBOT',
-    documentNumberLabel: 'Angebots-Nr.:',
-    documentDateLabel: 'Datum:',
-    dueDateLabel: 'Gültig bis:',
-    customerLabel: 'Angebot an:',
-    defaultGreeting: '<p>Sehr geehrte Damen und Herren,</p><p style="margin-top: 10px;">wir unterbreiten Ihnen folgendes Angebot:</p>',
-    termsLabel: 'Bedingungen:',
-    closingText: 'Wir freuen uns auf Ihre Rückmeldung!'
-  } : {
-    documentLabel: 'RECHNUNG',
-    documentNumberLabel: 'Rechnungs-Nr.:',
-    documentDateLabel: 'Datum:',
-    dueDateLabel: 'Fällig am:',
-    customerLabel: 'Rechnung an:',
-    defaultGreeting: '<p>Sehr geehrte Damen und Herren,</p><p style="margin-top: 10px;">für die erbrachten Leistungen stellen wir Ihnen folgende Positionen in Rechnung:</p>',
-    termsLabel: 'Zahlungsbedingungen:',
-    closingText: 'Vielen Dank für Ihr Vertrauen!'
-  }
+  const documentLabels = isQuote
+    ? {
+        documentLabel: 'ANGEBOT',
+        documentNumberLabel: 'Angebots-Nr.:',
+        documentDateLabel: 'Datum:',
+        dueDateLabel: 'Gültig bis:',
+        customerLabel: 'Angebot an:',
+        defaultGreeting:
+          '<p>Sehr geehrte Damen und Herren,</p><p style="margin-top: 10px;">wir unterbreiten Ihnen folgendes Angebot:</p>',
+        termsLabel: 'Bedingungen:',
+        closingText: 'Wir freuen uns auf Ihre Rückmeldung!',
+      }
+    : {
+        documentLabel: 'RECHNUNG',
+        documentNumberLabel: 'Rechnungs-Nr.:',
+        documentDateLabel: 'Datum:',
+        dueDateLabel: 'Fällig am:',
+        customerLabel: 'Rechnung an:',
+        defaultGreeting:
+          '<p>Sehr geehrte Damen und Herren,</p><p style="margin-top: 10px;">für die erbrachten Leistungen stellen wir Ihnen folgende Positionen in Rechnung:</p>',
+        termsLabel: 'Zahlungsbedingungen:',
+        closingText: 'Vielen Dank für Ihr Vertrauen!',
+      };
 
   // Template-Daten zusammenstellen
   const data = {
@@ -160,8 +166,8 @@ async function generateHtml(invoice, settings = {}, customTemplate = null, style
       items: items.map((item, index) => ({
         ...item,
         index: index + 1,
-        isEven: index % 2 === 0
-      }))
+        isEven: index % 2 === 0,
+      })),
     },
 
     // Customer
@@ -195,7 +201,7 @@ async function generateHtml(invoice, settings = {}, customTemplate = null, style
     hasTax: invoice.tax_rate > 0,
 
     // Logo URL (wenn vorhanden)
-    logoUrl: settings.logo_url || null
+    logoUrl: settings.logo_url || null,
   };
 
   return template(data);
@@ -210,9 +216,13 @@ async function generatePdf(invoice, settings = {}, customTemplate = null, styleS
   const page = await browser.newPage();
 
   try {
+    // SEC-13: Page-level resource limits
+    await page.setDefaultNavigationTimeout(30000);
+    await page.setDefaultTimeout(60000);
+
     await page.setContent(html, {
       waitUntil: 'networkidle0',
-      timeout: 30000
+      timeout: 30000,
     });
 
     const pdfBuffer = await page.pdf({
@@ -222,13 +232,12 @@ async function generatePdf(invoice, settings = {}, customTemplate = null, styleS
         top: '15mm',
         right: '15mm',
         bottom: '25mm',
-        left: '15mm'
+        left: '15mm',
       },
-      displayHeaderFooter: false
+      displayHeaderFooter: false,
     });
 
     return pdfBuffer;
-
   } finally {
     await page.close();
   }
@@ -239,7 +248,12 @@ const zugferdService = require('./zugferdService');
 /**
  * ZUGFeRD PDF generieren (PDF/A-3b mit eingebettetem XML)
  */
-async function generateZugferdPdf(invoice, settings = {}, customTemplate = null, styleSettings = {}) {
+async function generateZugferdPdf(
+  invoice,
+  settings = {},
+  customTemplate = null,
+  styleSettings = {}
+) {
   // 1. Normales PDF generieren
   const pdfBuffer = await generatePdf(invoice, settings, customTemplate, styleSettings);
 
@@ -252,5 +266,5 @@ async function generateZugferdPdf(invoice, settings = {}, customTemplate = null,
 module.exports = {
   generatePdf,
   generateHtml,
-  generateZugferdPdf
+  generateZugferdPdf,
 };
