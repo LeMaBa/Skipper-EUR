@@ -9,7 +9,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Production (nginx-unprivileged)
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.29-alpine
 
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 COPY nginx.conf /etc/nginx/conf.d/default.conf
